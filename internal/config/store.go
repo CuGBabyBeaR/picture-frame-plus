@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 
 	"github.com/pelletier/go-toml/v2"
@@ -103,6 +104,12 @@ func writeAtomic(path string, data []byte) error {
 		return err
 	}
 	// fsync the dir so the rename survives power loss, not just the file's bytes.
+	// Windows cannot flush a directory handle: FlushFileBuffers on one fails with
+	// ERROR_ACCESS_DENIED ("Access is denied"), which would turn every save into a
+	// 500. NTFS journals the rename itself, so skipping the call there is safe.
+	if runtime.GOOS == "windows" {
+		return nil
+	}
 	dir, err := os.Open(filepath.Dir(path))
 	if err != nil {
 		return err

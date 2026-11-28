@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
 	import type { WiFiNetwork } from '#lib/api/types.gen.js';
+	import { t } from '#lib/i18n/index.js';
 	import PasswordInput from '#lib/PasswordInput.svelte';
 
 	let {
@@ -29,7 +30,9 @@
 				class="card bg-surface-100-900 w-full max-w-sm space-y-4 p-6"
 				data-testid="wifi-connect-dialog"
 			>
-				<Dialog.Title class="h4">Connect to {network.ssid}</Dialog.Title>
+				<Dialog.Title class="h4">
+					{t('admin.network.connectTo', { ssid: network.ssid })}
+				</Dialog.Title>
 				<form
 					class="space-y-4"
 					onsubmit={(e) => {
@@ -39,24 +42,24 @@
 				>
 					{#if network.security}
 						<label class="label">
-							<span class="label-text">Password</span>
+							<span class="label-text">{t('admin.network.password')}</span>
 							<PasswordInput
 								bind:value={password}
-								placeholder="WiFi password"
+								placeholder={t('admin.network.wifiPassword')}
 								data-testid="wifi-dialog-password"
 							/>
 						</label>
 					{/if}
 					<div class="flex justify-end gap-2">
 						<button type="button" class="btn preset-tonal-surface" onclick={oncancel}>
-							Cancel
+							{t('common.cancel')}
 						</button>
 						<button
 							type="submit"
 							class="btn preset-tonal-primary"
 							data-testid="wifi-dialog-connect"
 						>
-							Connect
+							{t('admin.network.connect')}
 						</button>
 					</div>
 				</form>

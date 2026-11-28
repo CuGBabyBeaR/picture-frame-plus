@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
 	import { Undo2Icon } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.js';
 
 	let {
 		label,
@@ -22,7 +23,10 @@
 <div class="flex items-center justify-between">
 	<span class="label-text flex items-center gap-1.5">
 		{label}
-		{#if changed}<span class="bg-primary-500 size-1.5 rounded-full" title="Changed"></span>{/if}
+		{#if changed}<span
+				class="bg-primary-500 size-1.5 rounded-full"
+				title={t('common.modified')}
+			></span>{/if}
 	</span>
 	<div class="flex items-center gap-2">
 		{#if changed}
@@ -30,7 +34,7 @@
 				type="button"
 				class="text-surface-500 hover:text-primary-500"
 				onclick={onrevert}
-				aria-label="Revert {label}"
+				aria-label={t('admin.settings.revertAria', { label })}
 			>
 				<Undo2Icon class="size-3.5" />
 			</button>

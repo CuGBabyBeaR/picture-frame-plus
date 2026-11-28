@@ -1,0 +1,81 @@
+import type enCore from './en.core';
+
+// 简体中文核心字典：外壳、kiosk 与 /admin 之外的界面。
+// 与管理端字典分开，使 kiosk 不必解析约 440 条用不到的管理端文案。
+// 每个英文键都必须出现在这里，缺一个就会编译失败。
+const zhCNCore = {
+	'common.save': '保存',
+	'common.cancel': '取消',
+	'common.close': '关闭',
+	'common.loading': '加载中…',
+	'common.modified': '已修改',
+	'common.revert': '还原',
+	'common.restartNow': '立即重启',
+	'common.notSet': '未设置',
+	'common.clear': '清除',
+	'common.secretWillBeRemoved': '保存后将被清除。',
+	'common.restart': '重启服务',
+	'common.reboot': '重启设备',
+	'common.shutdown': '关机',
+	'common.ok': '正常',
+	'common.off': '关闭',
+	'common.on': '开启',
+	'common.never': '永不',
+	'common.add': '添加',
+	'common.selectOrTypeDevice': '选择或输入设备',
+	'common.done': '完成',
+	'common.delete': '删除',
+	'common.stop': '停止',
+	'common.auto': '自动',
+	'common.enabled': '已启用',
+	'common.disabled': '已关闭',
+
+	'sensor.detected': '有人',
+	'sensor.clear': '无人',
+	'time.secondsAgo': '{count} 秒前',
+	'time.minutesAgo': '{count} 分钟前',
+	'time.hoursAgo': '{count} 小时前',
+
+	'duration.day': '天',
+	'duration.hr': '小时',
+	'duration.min': '分钟',
+	'duration.sec': '秒',
+	'duration.wholeNumber': '请输入整数。',
+	'duration.minimum': '最小为 {value}。',
+	'duration.maximum': '最大为 {value}。',
+	'duration.range': '{min} 至 {max}',
+	'duration.orZero': '{range}，或填 0 表示{zero}',
+
+	'schedule.errorSameTime': '关闭时间与开启时间不能相同。',
+	'schedule.summaryNight': '每天夜间 {off} 至 {on} 关闭屏幕。',
+	'schedule.summaryDay': '每天 {off} 至 {on} 关闭屏幕。',
+	'schedule.summaryOffOnly': '每天 {off} 关闭屏幕，直到手动重新开启。',
+	'schedule.summaryOnOnly': '每天 {on} 开启屏幕。',
+	'schedule.summaryNone': '未设置计划。设置时间后可按天定时关闭或开启屏幕。',
+	'schedule.tomorrow': '{time}（次日）',
+
+	'kiosk.prevPhoto': '上一张照片',
+	'kiosk.nextPhoto': '下一张照片',
+
+	'net.tileWifi': 'WiFi',
+	'net.tileEthernet': '有线网络',
+	'net.tileUnavailable': '不可用',
+	'net.tileHotspot': '热点',
+	'net.tileHotspotMode': '热点模式',
+	'net.tileConnecting': '连接中…',
+	'net.connected': '已连接',
+	'net.disconnected': '未连接',
+	'net.notConnected': '未连接',
+	'net.securitySecured': '{security} 加密',
+	'net.openNetwork': '开放网络',
+	'net.hotspotActive': '热点已开启，连上它即可设置 WiFi',
+	'net.startingHotspot': '正在启动热点…',
+	'net.noSavedNetwork': '附近没有已保存的网络',
+	'net.reachableAt': '访问地址',
+	'net.browserDefault': '跟随浏览器',
+	'net.showTimeZones': '显示时区',
+	'net.selectLanguage': '选择语言',
+	'net.showLanguages': '显示语言'
+} satisfies Record<keyof typeof enCore, string>;
+
+export default zhCNCore;

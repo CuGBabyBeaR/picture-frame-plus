@@ -291,7 +291,7 @@ test.describe('settings', () => {
 
 		// Assert only after the refreshed config lands, or the check races it.
 		const refreshed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/config');
-		await nav.link('Settings').click();
+		await nav.link('settings').click();
 		await refreshed;
 		await expect(settings.labelOutside).toHaveValue('E2E Draft');
 		await expect(settings.saveBar).toContainText('Unsaved changes');

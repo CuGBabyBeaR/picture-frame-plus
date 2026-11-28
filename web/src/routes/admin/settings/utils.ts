@@ -18,6 +18,8 @@ export function createEmptyConfig(): ConfigResponseBody {
 	return {
 		log_level: 'info',
 		bluetooth_adapter: 'hci0',
+		// Interface language, independent of display.locale (clock formatting).
+		ui: { language: 'auto' },
 		display: {
 			blank_after: '20m',
 			backend: 'wlopm',
@@ -76,6 +78,7 @@ export function createEmptyMeta(): ConfigMetaBody {
 		kinds: [],
 		units: [],
 		backends: [],
+		languages: [],
 		sensor_types: [],
 		address_types: [],
 		log_levels: []

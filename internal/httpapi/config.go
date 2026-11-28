@@ -24,7 +24,8 @@ type LiveConfig interface {
 // the actual live application. Auth.PasswordHash is excluded (mutated via
 // /api/auth/password, handled separately in needsRestart).
 func copyTier1(dst *config.Config, src config.Config) {
-	dst.LogLevel = src.LogLevel // applied live via the slog LevelVar
+	dst.LogLevel = src.LogLevel       // applied live via the slog LevelVar
+	dst.UI.Language = src.UI.Language // re-published on the kiosk SSE event
 	dst.Display.BlankAfter = src.Display.BlankAfter
 	dst.Display.Locale = src.Display.Locale // re-published on the kiosk SSE event
 	dst.Display.HideClockDate = src.Display.HideClockDate
@@ -117,6 +118,7 @@ func (s *server) registerConfigRoutes(api huma.API) {
 			Kinds:        []string{"temperature", "humidity", "motion"},
 			Units:        []string{"standard", "metric", "imperial"},
 			Backends:     []string{config.BackendFS, config.BackendImmich},
+			Languages:    config.Languages(),
 			SensorTypes:  []string{"ble", "mqtt-subscriber", "mock"},
 			AddressTypes: []string{"random", "public"},
 			LogLevels:    []string{"debug", "info", "warn", "error"},

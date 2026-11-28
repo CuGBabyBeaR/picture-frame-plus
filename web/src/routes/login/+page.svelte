@@ -3,6 +3,9 @@
 	import { page } from '$app/state';
 	import { LockIcon, LogInIcon } from '@lucide/svelte';
 	import PasswordInput from '#lib/PasswordInput.svelte';
+	import { t } from '#lib/i18n/index.js';
+	// Side effect: registers the admin dictionary for this route chunk.
+	import '#lib/i18n/admin.js';
 	import { login } from '#lib/auth.js';
 
 	let password = $state('');
@@ -47,22 +50,22 @@
 			<div class="bg-primary-500/15 text-primary-500 grid size-12 place-items-center rounded-full">
 				<LockIcon class="size-6" />
 			</div>
-			<h1 class="text-xl font-semibold">Picture Frame</h1>
-			<p class="text-surface-600-400 text-sm">Enter the admin password to continue.</p>
+			<h1 class="text-xl font-semibold">{t('admin.about.appName')}</h1>
+			<p class="text-surface-600-400 text-sm">{t('login.subtitle')}</p>
 		</div>
 
 		<label class="space-y-1">
-			<span class="label-text">Password</span>
+			<span class="label-text">{t('login.password')}</span>
 			<PasswordInput
 				bind:value={password}
-				placeholder="Admin password"
+				placeholder={t('login.passwordPlaceholder')}
 				data-testid="login-password"
 			/>
 		</label>
 
 		{#if failed}
 			<p data-testid="login-error" class="text-error-500 text-sm">
-				Incorrect password. Please try again.
+				{t('login.failed')}
 			</p>
 		{/if}
 
@@ -73,7 +76,7 @@
 			disabled={!password || submitting}
 		>
 			<LogInIcon class="size-4" />
-			{submitting ? 'Signing in…' : 'Sign in'}
+			{submitting ? t('login.signingIn') : t('login.signIn')}
 		</button>
 	</form>
 </main>

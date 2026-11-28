@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { LibraryDto } from '#lib/api/types.gen.js';
 	import { DURATIONS } from '#lib/duration.js';
+	import { t } from '#lib/i18n/index.js';
 	import SecretField from '#lib/SecretField.svelte';
 	import DurationSlider from './DurationSlider.svelte';
 	import Field from './Field.svelte';
@@ -24,8 +25,8 @@
 
 <div class="space-y-4">
 	<Field
-		label="Backend"
-		help="Choose fs to serve photos you upload, or immich to sync a shared Immich album."
+		label={t('admin.settings.library.backend')}
+		help={t('admin.settings.library.backendHelp')}
 		changed={library.backend !== savedLibrary.backend}
 		onrevert={() => (library.backend = savedLibrary.backend)}
 	>
@@ -37,8 +38,8 @@
 	</Field>
 
 	<Field
-		label="Images directory"
-		help="Folder on the frame the photos are read from."
+		label={t('admin.settings.library.imagesDir')}
+		help={t('admin.settings.library.imagesDirHelp')}
 		changed={imagesDir !== savedImagesDir}
 		onrevert={() => (imagesDir = savedImagesDir)}
 	>
@@ -48,8 +49,8 @@
 	{#if library.backend === 'immich'}
 		<div class="border-surface-300-700 space-y-4 border-l-2 pl-4">
 			<Field
-				label="Share URL"
-				help="Link to an Immich shared album. Both /share/… and custom /s/… links work."
+				label={t('admin.settings.library.shareUrl')}
+				help={t('admin.settings.library.shareUrlHelp')}
 				error={errors?.share_url}
 				changed={library.immich.share_url !== savedLibrary.immich.share_url}
 				onrevert={() => (library.immich.share_url = savedLibrary.immich.share_url)}
@@ -63,15 +64,14 @@
 				/>
 			</Field>
 			<SecretField
-				label="Share password"
-				placeholder="No password set"
-				warningText="Password will be removed on save."
+				label={t('admin.settings.library.sharePassword')}
+				placeholder={t('admin.settings.library.noPassword')}
 				bind:value={library.immich.share_password}
 				bind:isSet={library.immich.share_password_set}
 				wasSet={savedLibrary.immich.share_password_set}
 			/>
 			<DurationSlider
-				label="Sync interval"
+				label={t('admin.settings.library.syncInterval')}
 				scale={DURATIONS.immichSync}
 				testid="immich-sync"
 				bind:value={library.immich.sync_interval}

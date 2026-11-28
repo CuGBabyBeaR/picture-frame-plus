@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { WeatherDto } from '#lib/api/types.gen.js';
 	import { DURATIONS } from '#lib/duration.js';
+	import { t } from '#lib/i18n/index.js';
 	import SecretField from '#lib/SecretField.svelte';
 	import DurationSlider from './DurationSlider.svelte';
 	import Field from './Field.svelte';
@@ -20,8 +21,8 @@
 
 <div class="space-y-4">
 	<SecretField
-		label="OpenWeatherMap API key"
-		warningText="API key will be removed on save."
+		label={t('admin.settings.weather.apiKey')}
+		warningText={t('admin.settings.weather.keyRemoved')}
 		bind:value={weather.api_key}
 		bind:isSet={weather.api_key_set}
 		wasSet={savedWeather.api_key_set}
@@ -29,7 +30,7 @@
 	/>
 	<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 		<Field
-			label="Latitude"
+			label={t('admin.settings.weather.latitude')}
 			error={errors?.lat}
 			changed={weather.lat !== savedWeather.lat}
 			onrevert={() => (weather.lat = savedWeather.lat)}
@@ -43,7 +44,7 @@
 			/>
 		</Field>
 		<Field
-			label="Longitude"
+			label={t('admin.settings.weather.longitude')}
 			error={errors?.lon}
 			changed={weather.lon !== savedWeather.lon}
 			onrevert={() => (weather.lon = savedWeather.lon)}
@@ -51,7 +52,7 @@
 			<input class="input" type="number" step="any" bind:value={weather.lon} />
 		</Field>
 		<DurationSlider
-			label="Poll interval"
+			label={t('admin.settings.weather.pollInterval')}
 			scale={DURATIONS.weatherPoll}
 			testid="weather-poll"
 			bind:value={weather.poll_interval}
@@ -60,8 +61,8 @@
 			onrevert={() => (weather.poll_interval = savedWeather.poll_interval)}
 		/>
 		<DurationSlider
-			label="Retry interval"
-			help="First delay after a failed poll. Backs off up to the poll interval."
+			label={t('admin.settings.weather.retryInterval')}
+			help={t('admin.settings.weather.retryHelp')}
 			scale={DURATIONS.weatherRetry}
 			testid="weather-retry"
 			bind:value={weather.retry_interval}
@@ -70,7 +71,7 @@
 			onrevert={() => (weather.retry_interval = savedWeather.retry_interval)}
 		/>
 		<Field
-			label="Units"
+			label={t('admin.settings.weather.units')}
 			changed={weather.units !== savedWeather.units}
 			onrevert={() => (weather.units = savedWeather.units)}
 		>

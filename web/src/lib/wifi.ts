@@ -7,6 +7,7 @@ import {
 } from '#lib/api/sdk.gen.js';
 import type { WiFiState, WiFiNetwork } from '#lib/api/types.gen.js';
 import { toaster } from './toaster';
+import { t } from '#lib/i18n/index.js';
 export type WiFiMode = 'connected' | 'ethernet' | 'ap' | 'disconnected' | 'connecting';
 
 export async function loadWiFiStatus(
@@ -34,18 +35,18 @@ export async function connectWiFi(
 		const { error, response } = await apiWifiConnect({ body: { ssid, password, hidden } });
 		if (!error) return true;
 		if (response?.status === 503) {
-			toaster.error({ title: 'WiFi busy', description: 'Another connection is in progress.' });
+			toaster.error({ title: t('toast.wifiBusy'), description: t('toast.wifiBusyBody') });
 			return false;
 		}
 		toaster.error({
-			title: 'Connect failed',
-			description: `Server returned ${response?.status ?? 'unknown'}`
+			title: t('toast.connectFailed'),
+			description: t('toast.serverReturned', { status: response?.status ?? t('toast.unknown') })
 		});
 		return false;
 	} catch (err) {
 		toaster.error({
-			title: 'Connect failed',
-			description: err instanceof Error ? err.message : 'Unknown error'
+			title: t('toast.connectFailed'),
+			description: err instanceof Error ? err.message : t('toast.unknownError')
 		});
 		return false;
 	}
@@ -70,12 +71,12 @@ export async function configureAP(
 	try {
 		const { data, error } = await apiConfigureAp({ body });
 		if (!error) return data;
-		toaster.error({ title: 'AP configure failed', description: 'Server returned an error' });
+		toaster.error({ title: t('toast.apConfigureFailed'), description: t('toast.serverError') });
 		return null;
 	} catch (err) {
 		toaster.error({
-			title: 'AP configure failed',
-			description: err instanceof Error ? err.message : 'Unknown error'
+			title: t('toast.apConfigureFailed'),
+			description: err instanceof Error ? err.message : t('toast.unknownError')
 		});
 		return null;
 	}
@@ -103,35 +104,51 @@ export interface NetworkTile {
 }
 
 export function networkTile(w: WiFiState | null): NetworkTile {
-	if (!w) return { label: 'WiFi', value: 'Unavailable', icon: 'wifi-off', tone: 'surface' };
+	if (!w)
+		return {
+			label: t('net.tileWifi'),
+			value: t('net.tileUnavailable'),
+			icon: 'wifi-off',
+			tone: 'surface'
+		};
 	if (w.mode === 'ethernet') {
 		return {
-			label: 'Ethernet',
-			value: w.ip || 'Connected',
-			sub: w.ip ? 'Connected' : undefined,
+			label: t('net.tileEthernet'),
+			value: w.ip || t('net.connected'),
+			sub: w.ip ? t('net.connected') : undefined,
 			icon: 'ethernet',
 			tone: 'success'
 		};
 	}
 	if (w.mode === 'ap')
 		return {
-			label: 'WiFi',
-			value: w.ap_ssid || 'Hotspot',
-			sub: 'Hotspot mode',
+			label: t('net.tileWifi'),
+			value: w.ap_ssid || t('net.tileHotspot'),
+			sub: t('net.tileHotspotMode'),
 			icon: 'wifi',
 			tone: 'success'
 		};
 	if (w.mode === 'connecting')
-		return { label: 'WiFi', value: 'Connecting…', icon: 'wifi', tone: 'success' };
-	if (w.mode === 'connected')
 		return {
-			label: 'WiFi',
-			value: w.ssid || 'Connected',
-			sub: 'Connected',
+			label: t('net.tileWifi'),
+			value: t('net.tileConnecting'),
 			icon: 'wifi',
 			tone: 'success'
 		};
-	return { label: 'WiFi', value: 'Disconnected', icon: 'wifi', tone: 'success' };
+	if (w.mode === 'connected')
+		return {
+			label: t('net.tileWifi'),
+			value: w.ssid || t('net.connected'),
+			sub: t('net.connected'),
+			icon: 'wifi',
+			tone: 'success'
+		};
+	return {
+		label: t('net.tileWifi'),
+		value: t('net.disconnected'),
+		icon: 'wifi',
+		tone: 'success'
+	};
 }
 
 // Maps the AP password field to configureAP's optional password: a typed value

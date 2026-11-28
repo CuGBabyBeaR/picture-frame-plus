@@ -11,6 +11,7 @@
 
 <script lang="ts">
 	import { WifiIcon, WifiOffIcon, RefreshCwIcon } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.js';
 
 	let {
 		banner,
@@ -40,28 +41,31 @@
 	{/if}
 	<div class="min-w-0 flex-1">
 		{#if banner.phase === 'connecting'}
-			<p class="font-medium">Connecting to {banner.ssid}…</p>
-			<p class="text-sm opacity-80">This can take up to 30 seconds.</p>
+			<p class="font-medium">{t('admin.network.connectingTo', { ssid: banner.ssid })}</p>
+			<p class="text-sm opacity-80">{t('admin.network.connectWait')}</p>
 		{:else if banner.phase === 'success'}
-			<p class="font-medium">Connected to {banner.ssid}</p>
+			<p class="font-medium">{t('admin.network.connectedTo', { ssid: banner.ssid })}</p>
 		{:else if banner.phase === 'error'}
-			<p class="font-medium">Couldn't connect to {banner.ssid}</p>
+			<p class="font-medium">{t('admin.network.connectFailed', { ssid: banner.ssid })}</p>
 			{#if banner.known}
 				<p class="text-sm opacity-80">
-					If this network's password changed, forget it below and reconnect.
+					{t('admin.network.passwordChangedHint')}
 				</p>
 			{:else}
-				<p class="text-sm opacity-80">{banner.message ?? 'Check the password and try again.'}</p>
+				<p class="text-sm opacity-80">
+					{banner.message ?? t('admin.network.checkPassword')}
+				</p>
 			{/if}
 		{:else}
-			<p class="font-medium">Still trying to reach {banner.ssid}…</p>
+			<p class="font-medium">{t('admin.network.stillTrying', { ssid: banner.ssid })}</p>
 			<p class="text-sm opacity-80">
-				If you moved the frame to another network, find it at
-				<strong>{hostname}.local</strong>.
+				{t('admin.network.movedHint', { hostname: hostname ?? '' })}
 			</p>
 		{/if}
 	</div>
 	{#if banner.phase !== 'connecting'}
-		<button class="btn btn-sm preset-tonal shrink-0" onclick={ondismiss}>Dismiss</button>
+		<button class="btn btn-sm preset-tonal shrink-0" onclick={ondismiss}
+			>{t('admin.network.dismiss')}</button
+		>
 	{/if}
 </div>

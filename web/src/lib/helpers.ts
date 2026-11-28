@@ -1,4 +1,5 @@
 import type { SensorPayload, WeatherPayload } from '#lib/api/types.gen.js';
+import { t } from '#lib/i18n/index.js';
 
 /** SSE sensors-map key for a reading: role (or device_id) + kind, e.g. "inside:temperature". */
 export function sensorKey(p: SensorPayload): string {
@@ -89,16 +90,17 @@ export function formatMonthDay(date: Date, locale: string, timeZone?: string): s
 export function formatSensorValue(kind: string, value: number): string {
 	if (kind === 'temperature') return `${value.toFixed(1)} °C`;
 	if (kind === 'humidity') return `${value.toFixed(0)} %`;
-	if (kind === 'motion') return value !== 0 ? 'Detected' : 'Clear';
+	if (kind === 'motion') return value !== 0 ? t('sensor.detected') : t('sensor.clear');
 	return String(value);
 }
 
 /** Human-readable "X ago" for an ISO timestamp; `now` (ms) is injectable for tests. */
 export function timeAgo(iso: string, now = Date.now()): string {
 	const s = Math.round((now - new Date(iso).getTime()) / 1000);
-	if (s < 60) return `${s}s ago`;
-	if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-	return `${Math.floor(s / 3600)}h ago`;
+	// Compact forms on purpose: the kiosk overlay and sensor chips are width-bound.
+	if (s < 60) return t('time.secondsAgo', { count: s });
+	if (s < 3600) return t('time.minutesAgo', { count: Math.floor(s / 60) });
+	return t('time.hoursAgo', { count: Math.floor(s / 3600) });
 }
 
 // Threshold for treating a sensor reading as stale.

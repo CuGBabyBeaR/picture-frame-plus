@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
+	import { t } from '#lib/i18n/index.js';
 	import { restartFrame } from '#lib/config.js';
 
 	let {
@@ -59,9 +60,11 @@
 				<Dialog.Content
 					class="card bg-surface-100-900 w-full max-w-sm space-y-4 p-6 text-center shadow-xl"
 				>
-					<Dialog.Title class="text-lg font-semibold">Restarting…</Dialog.Title>
+					<Dialog.Title class="text-lg font-semibold">
+						{t('admin.settings.restart.busy')}
+					</Dialog.Title>
 					<Dialog.Description class="text-surface-500-400 text-sm">
-						Waiting for the frame to come back online.
+						{t('admin.settings.restart.waiting')}
 					</Dialog.Description>
 				</Dialog.Content>
 			{:else}
@@ -69,10 +72,9 @@
 					data-testid="restart-dialog"
 					class="card bg-surface-100-900 w-full max-w-sm space-y-4 p-6 shadow-xl"
 				>
-					<Dialog.Title class="h4">Restart frame?</Dialog.Title>
+					<Dialog.Title class="h4">{t('admin.settings.restart.title')}</Dialog.Title>
 					<Dialog.Description class="text-surface-600-300 text-sm">
-						The frame will restart and be unreachable for a few seconds. Unsaved changes will be
-						lost.
+						{t('admin.settings.restart.body')}
 					</Dialog.Description>
 					<div class="flex justify-end gap-2">
 						<button
@@ -81,7 +83,7 @@
 							data-testid="restart-cancel"
 							onclick={oncancel}
 						>
-							Cancel
+							{t('common.cancel')}
 						</button>
 						<button
 							type="button"
@@ -89,7 +91,7 @@
 							data-testid="restart-confirm"
 							onclick={handleConfirm}
 						>
-							Restart
+							{t('common.restart')}
 						</button>
 					</div>
 				</Dialog.Content>

@@ -3,6 +3,7 @@
 	import { WifiIcon, WifiOffIcon, RadioIcon, LoaderIcon, EthernetPortIcon } from '@lucide/svelte';
 	import type { WiFiState } from '#lib/api/types.gen.js';
 	import SignalBars from '#lib/SignalBars.svelte';
+	import { t } from '#lib/i18n/index.js';
 
 	let { status }: { status: WiFiState } = $props();
 
@@ -30,15 +31,17 @@
 					tone: 'success',
 					spin: false,
 					headline: status.ssid,
-					detail: status.security ? `${status.security} secured` : 'Open network'
+					detail: status.security
+						? t('net.securitySecured', { security: status.security })
+						: t('net.openNetwork')
 				};
 			case 'ethernet':
 				return {
 					icon: EthernetPortIcon,
 					tone: 'success',
 					spin: false,
-					headline: 'Ethernet',
-					detail: status.ip || 'Connected'
+					headline: t('net.tileEthernet'),
+					detail: status.ip || t('net.connected')
 				};
 			case 'ap':
 				return {
@@ -46,7 +49,7 @@
 					tone: 'primary',
 					spin: false,
 					headline: status.ssid,
-					detail: 'Hotspot active · join it to set up WiFi'
+					detail: t('net.hotspotActive')
 				};
 			case 'connecting':
 				return {
@@ -54,15 +57,15 @@
 					tone: 'warning',
 					spin: true,
 					headline: status.ssid,
-					detail: 'Connecting…'
+					detail: t('net.tileConnecting')
 				};
 			default:
 				return {
 					icon: WifiOffIcon,
 					tone: 'surface',
 					spin: false,
-					headline: 'Not connected',
-					detail: status.ap_enabled ? 'Starting hotspot…' : 'No saved network in range'
+					headline: t('net.notConnected'),
+					detail: status.ap_enabled ? t('net.startingHotspot') : t('net.noSavedNetwork')
 				};
 		}
 	});
@@ -89,7 +92,7 @@
 
 	{#if status.mode === 'connected' && status.hostname}
 		<p class="border-surface-200-800 text-surface-500-400 border-t pt-4 text-sm">
-			Reachable at
+			{t('net.reachableAt')}
 			<span class="text-surface-700-300 font-medium">{status.hostname}.local</span>
 			{#if status.ip}<span class="font-mono text-xs">· {status.ip}</span>{/if}
 		</p>

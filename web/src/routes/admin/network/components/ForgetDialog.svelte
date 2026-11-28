@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ConfirmDialog from '#lib/ConfirmDialog.svelte';
+	import { t } from '#lib/i18n/index.js';
 
 	let {
 		target,
@@ -16,8 +17,8 @@
 
 <ConfirmDialog
 	open
-	title="Forget {target.ssid}?"
-	confirmLabel="Forget"
+	title={t('admin.network.forgetTitle', { ssid: target.ssid })}
+	confirmLabel={t('admin.network.forget')}
 	dialogTestid="wifi-forget-dialog"
 	confirmTestid="wifi-forget-confirm"
 	{onconfirm}
@@ -25,10 +26,10 @@
 >
 	{#if target.active}
 		<span class="text-warning-700-300">
-			This is the network the frame is currently using. Forgetting it disconnects the frame.
+			{t('admin.network.forgetActiveBody')}
 			{outcome}
 		</span>
 	{:else}
-		<span class="opacity-80">The saved password for this network will be removed.</span>
+		<span class="opacity-80">{t('admin.network.forgetBody')}</span>
 	{/if}
 </ConfirmDialog>

@@ -7,6 +7,7 @@ import {
 } from '#lib/api/sdk.gen.js';
 import type { ListImagesData } from '#lib/api/types.gen.js';
 import { toaster } from './toaster';
+import { t, tp } from '#lib/i18n/index.js';
 import { fileToJpegBlob } from './imageProcessing';
 
 export async function loadImages(fetch: typeof globalThis.fetch) {
@@ -21,8 +22,8 @@ export async function deleteImage(name: string): Promise<void> {
 		return invalidate('/api/images' satisfies ListImagesData['url']);
 	}
 	toaster.error({
-		title: 'Could not delete image',
-		description: 'Server returned an error'
+		title: t('toast.deleteImageFailed'),
+		description: t('toast.serverError')
 	});
 }
 
@@ -35,8 +36,8 @@ export async function deleteImages(names: string[]): Promise<void> {
 	}
 	if (failed > 0) {
 		toaster.error({
-			title: `Could not delete ${failed} ${failed === 1 ? 'image' : 'images'}`,
-			description: 'Server returned an error'
+			title: tp('toast.deleteImagesFailed', failed),
+			description: t('toast.serverError')
 		});
 	}
 	if (failed < names.length) {
@@ -51,8 +52,8 @@ export async function uploadImage(blob: Blob): Promise<boolean> {
 		return true;
 	}
 	toaster.error({
-		title: 'Could not upload image',
-		description: 'Server returned an error'
+		title: t('toast.uploadImageFailed'),
+		description: t('toast.serverError')
 	});
 	return false;
 }
@@ -152,8 +153,8 @@ export async function uploadImages(
 			await invalidate('/api/images' satisfies ListImagesData['url']);
 		} catch {
 			toaster.error({
-				title: 'Photos added, but the list did not refresh',
-				description: 'Reload the page to see them.'
+				title: t('toast.photosAddedStale'),
+				description: t('toast.reloadToSee')
 			});
 		}
 	}
@@ -164,8 +165,8 @@ export async function setImageOrder(names: string[], commit = false): Promise<bo
 	const { error } = await apiSetImageOrder({ body: { names, commit } });
 	if (!error) return true;
 	toaster.error({
-		title: 'Could not save photo order',
-		description: 'Server returned an error'
+		title: t('toast.photoOrderSaveFailed'),
+		description: t('toast.serverError')
 	});
 	return false;
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Undo2Icon } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.js';
 	import InfoTip from '#lib/InfoTip.svelte';
 
 	let {
@@ -30,7 +31,10 @@
 			{label}
 			{#if help}<InfoTip text={help} />{/if}
 			{#if changed}
-				<span class="bg-primary-500 size-1.5 rounded-full" title="Changed"></span>
+				<span
+					class="bg-primary-500 size-1.5 rounded-full"
+					title={t('common.modified')}
+				></span>
 			{/if}
 		</span>
 		<div class="flex items-center gap-2">
@@ -40,7 +44,7 @@
 					type="button"
 					class="text-surface-500 hover:text-primary-500"
 					onclick={onrevert}
-					aria-label="Revert {label}"
+					aria-label={t('admin.settings.revertAria', { label })}
 				>
 					<Undo2Icon class="size-3.5" />
 				</button>

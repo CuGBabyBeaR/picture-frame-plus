@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
 	import type { Snippet } from 'svelte';
+	import { t } from '#lib/i18n/index.js';
 
 	let {
 		open,
@@ -45,7 +46,9 @@
 				<Dialog.Title class="h4">{title}</Dialog.Title>
 				<Dialog.Description>{@render children()}</Dialog.Description>
 				<div class="flex justify-end gap-2">
-					<button class="btn preset-tonal-surface" onclick={onclose} disabled={busy}>Cancel</button>
+					<button class="btn preset-tonal-surface" onclick={onclose} disabled={busy}>
+						{t('common.cancel')}
+					</button>
 					<button
 						class="btn {confirmClass}"
 						data-testid={confirmTestid}

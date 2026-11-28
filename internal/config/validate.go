@@ -52,6 +52,9 @@ func (c *Config) Validate() error {
 	if err := c.Display.validate(); err != nil {
 		return fmt.Errorf("display: %w", err)
 	}
+	if err := c.UI.validate(); err != nil {
+		return fmt.Errorf("ui: %w", err)
+	}
 	if err := c.WiFi.validate(); err != nil {
 		return fmt.Errorf("wifi: %w", err)
 	}
@@ -70,6 +73,16 @@ func (s SlideshowConfig) validate() error {
 		return fmt.Errorf("pair_threshold must be > 1 when split_screen is enabled, got %v", s.PairThreshold)
 	}
 	return nil
+}
+
+// validate rejects languages the frontend has no dictionary for, so a typo fails
+// at startup instead of silently rendering English. Empty means "unset" and is
+// normalised to auto in Config.Normalize, so programmatic configs stay valid.
+func (u UIConfig) validate() error {
+	if u.Language == "" || slices.Contains(Languages(), u.Language) {
+		return nil
+	}
+	return fmt.Errorf("language %q unsupported (allowed: %s)", u.Language, strings.Join(Languages(), ", "))
 }
 
 func (u UpdaterConfig) validate() error {
@@ -227,8 +240,8 @@ func validateBrokerURL(broker string) error {
 func (w WeatherConfig) validate() error {
 	switch w.Units {
 	case "", "standard", "metric", "imperial":
-		return nil
 	default:
 		return fmt.Errorf("invalid units %q (valid: standard, metric, imperial)", w.Units)
 	}
+	return nil
 }

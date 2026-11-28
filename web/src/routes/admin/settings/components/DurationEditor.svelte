@@ -10,6 +10,7 @@
 		DURATION_UNITS,
 		type DurationScale
 	} from '#lib/duration.js';
+	import { t } from '#lib/i18n/index.js';
 
 	let {
 		value,
@@ -23,7 +24,7 @@
 		value: string;
 		scale: DurationScale;
 		label: string;
-		zeroLabel: string;
+		zeroLabel?: string;
 		testid: string;
 		onwrite: (value: string) => void;
 		onclose: (returnFocus: boolean) => void;
@@ -100,7 +101,7 @@
 		bind:this={group}
 		class="field-group grid-cols-[4.5rem_5rem] gap-0"
 		role="group"
-		aria-label="Custom {label}"
+		aria-label={t('admin.settings.duration.custom', { label })}
 		{onfocusout}
 	>
 		<input
@@ -109,7 +110,7 @@
 			inputmode="numeric"
 			enterkeyhint="done"
 			autocomplete="off"
-			aria-label="{label}, amount"
+			aria-label={t('admin.settings.duration.amount', { label })}
 			aria-invalid={error !== null}
 			aria-describedby={noteId}
 			bind:value={() => amount, (v) => ((amount = v), applyLive())}
@@ -120,7 +121,7 @@
 		<!-- The 1px overlap merges both inset rings into one seam. -->
 		<select
 			class="select -ms-px h-9 py-0 text-base sm:h-8 sm:text-sm"
-			aria-label="{label}, unit"
+			aria-label={t('admin.settings.duration.unit', { label })}
 			{onkeydown}
 			bind:value={() => unit, (v) => isDurationUnit(v) && ((unit = v), applyLive())}
 			data-testid="{testid}-unit"

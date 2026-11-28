@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
 	import { Trash2Icon, XIcon } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.js';
 
 	let {
 		name,
@@ -33,7 +34,7 @@
 						<img src="/img/{name}" alt={name} class="aspect-video w-full bg-black object-contain" />
 						<button
 							type="button"
-							aria-label="Close"
+							aria-label={t('common.close')}
 							data-testid="lightbox-close"
 							class="absolute top-2 right-2 grid size-9 place-items-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur transition-colors hover:bg-black/80"
 							onclick={onClose}
@@ -47,7 +48,7 @@
 								class="btn preset-filled-error-500 flex items-center gap-1.5"
 								onclick={() => onDelete(name)}
 							>
-								<Trash2Icon class="size-4" />Delete photo
+								<Trash2Icon class="size-4" />{t('admin.images.deleteTitleShort')}
 							</button>
 						</div>
 					{/if}

@@ -3,6 +3,7 @@
 	import type { SensorPayload } from '#lib/api/types.gen.js';
 	import { ThermometerIcon, DropletIcon, RadarIcon, GaugeIcon } from '@lucide/svelte';
 	import { formatSensorValue, timeAgo, isSensorStale } from '#lib/helpers.js';
+	import { t } from '#lib/i18n/index.js';
 
 	let { sensors, now }: { sensors: Record<string, SensorPayload>; now: number } = $props();
 
@@ -49,7 +50,7 @@
 			<p class="text-surface-500-400 truncate text-xs">
 				<span class="capitalize">{sensor.role || sensor.device_id}</span>
 				· {sensor.timestamp ? timeAgo(sensor.timestamp, now) : '—'}
-				{#if stale}<span class="text-error-500">· stale</span>{/if}
+				{#if stale}<span class="text-error-500">· {t('admin.dashboard.stale')}</span>{/if}
 			</p>
 		</div>
 	{/each}

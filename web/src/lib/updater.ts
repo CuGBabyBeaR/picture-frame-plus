@@ -2,6 +2,7 @@ import { invalidate } from '$app/navigation';
 import { apiGetUpdate, apiApplyUpdate, apiCheckUpdate, apiGetLicenses } from '#lib/api/sdk.gen.js';
 import type { UpdateStatusResponse } from '#lib/api/types.gen.js';
 import { toaster } from './toaster';
+import { t } from '#lib/i18n/index.js';
 
 export type { UpdateStatusResponse };
 export type UpdatePhase = UpdateStatusResponse['phase'];
@@ -67,16 +68,16 @@ export async function checkForUpdate(
 		await invalidate('/api/system/update');
 		if (!data.last_check_ok) {
 			toaster.info({
-				title: "Couldn't reach the update server",
-				description: 'The frame may be offline. It will keep trying.'
+				title: t('toast.updateServerUnreachable'),
+				description: t('toast.frameOffline')
 			});
 		} else if (data.available) {
 			toaster.success({
-				title: 'Update available',
-				description: `Version ${data.latest} is ready.`
+				title: t('admin.update.available'),
+				description: t('toast.versionReady', { version: data.latest ?? '' })
 			});
 		} else {
-			toaster.success({ title: 'Up to date', description: "You're on the latest version." });
+			toaster.success({ title: t('toast.upToDate'), description: t('toast.onLatest') });
 		}
 		return true;
 	}
@@ -132,10 +133,13 @@ export async function followUpdate(
 		}
 		await invalidate('/api/system/update');
 		if (isFailure(status.last_result)) {
-			toaster.error({ title: 'Update failed', description: status.last_result });
+			toaster.error({ title: t('toast.updateFailed'), description: status.last_result });
 			return false;
 		}
-		toaster.success({ title: 'Update complete', description: `Now running ${status.current}.` });
+		toaster.success({
+			title: t('toast.updateComplete'),
+			description: t('toast.nowRunning', { version: status.current ?? '' })
+		});
 		return true;
 	}
 	await invalidate('/api/system/update');
@@ -151,7 +155,7 @@ export async function applyUpdate(
 	const prevSeq = (await apiGetUpdate()).data?.last_result_seq ?? 0;
 	const { error } = await apiApplyUpdate();
 	if (error) {
-		toaster.error({ title: 'Could not start the update', description: 'Server returned an error' });
+		toaster.error({ title: t('toast.updateStartFailed'), description: t('toast.serverError') });
 		return false;
 	}
 	return followUpdate(prevSeq, onPhase, opts);

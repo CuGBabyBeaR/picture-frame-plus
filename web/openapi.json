@@ -126,6 +126,9 @@
           "slideshow": {
             "$ref": "#/components/schemas/SlideshowDTO"
           },
+          "ui": {
+            "$ref": "#/components/schemas/UIDTO"
+          },
           "updater": {
             "$ref": "#/components/schemas/UpdaterDTO"
           },
@@ -136,6 +139,7 @@
         "required": [
           "log_level",
           "bluetooth_adapter",
+          "ui",
           "display",
           "slideshow",
           "library",
@@ -195,6 +199,16 @@
               "null"
             ]
           },
+          "languages": {
+            "description": "UI languages with a shipped dictionary, plus \"auto\"",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "log_levels": {
             "items": {
               "type": "string"
@@ -228,6 +242,7 @@
           "kinds",
           "units",
           "backends",
+          "languages",
           "sensor_types",
           "address_types",
           "log_levels"
@@ -284,6 +299,9 @@
           "slideshow": {
             "$ref": "#/components/schemas/SlideshowDTO"
           },
+          "ui": {
+            "$ref": "#/components/schemas/UIDTO"
+          },
           "updater": {
             "$ref": "#/components/schemas/UpdaterDTO"
           },
@@ -295,6 +313,7 @@
           "restart_pending",
           "log_level",
           "bluetooth_adapter",
+          "ui",
           "display",
           "slideshow",
           "library",
@@ -637,6 +656,9 @@
           "labels": {
             "$ref": "#/components/schemas/KioskLabels"
           },
+          "language": {
+            "type": "string"
+          },
           "locale": {
             "type": "string"
           },
@@ -661,6 +683,7 @@
         },
         "required": [
           "version",
+          "language",
           "locale",
           "hide_clock_date",
           "timezone",
@@ -1318,6 +1341,24 @@
         },
         "required": [
           "at"
+        ],
+        "type": "object"
+      },
+      "UIDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "description": "UI language; \"auto\" follows the browser",
+            "enum": [
+              "auto",
+              "en",
+              "zh-CN"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "language"
         ],
         "type": "object"
       },

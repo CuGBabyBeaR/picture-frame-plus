@@ -9,6 +9,7 @@
 	} from '@lucide/svelte';
 	import type { LibrarySync } from '#lib/api/types.gen.js';
 	import { timeAgo } from '#lib/helpers.js';
+	import { t } from '#lib/i18n/index.js';
 
 	let {
 		sync,
@@ -41,23 +42,23 @@
 			return {
 				icon: CloudIcon,
 				tone: 'surface',
-				headline: 'Immich album',
-				detail: 'Waiting for the first sync…'
+				headline: t('admin.images.immichAlbum'),
+				detail: t('admin.images.waitingFirstSync')
 			};
 		}
 		if (sync.last_error) {
 			return {
 				icon: CloudAlertIcon,
 				tone: 'warning',
-				headline: 'Sync had trouble',
-				detail: `Last tried ${timeAgo(sync.last_sync)}`
+				headline: t('admin.images.syncTrouble'),
+				detail: t('admin.images.lastTried', { time: timeAgo(sync.last_sync) })
 			};
 		}
 		return {
 			icon: CloudCheckIcon,
 			tone: 'success',
-			headline: 'Immich album',
-			detail: `Synced ${timeAgo(sync.last_sync)}`
+			headline: t('admin.images.immichAlbum'),
+			detail: t('admin.images.synced', { time: timeAgo(sync.last_sync) })
 		};
 	});
 
@@ -76,7 +77,7 @@
 		{#if sync}
 			<div class="text-right">
 				<p class="text-2xl font-semibold tabular-nums">{sync.asset_count}</p>
-				<p class="text-surface-500-400 text-xs">photos</p>
+				<p class="text-surface-500-400 text-xs">{t('admin.images.photosLabel')}</p>
 			</div>
 		{/if}
 	</div>
@@ -86,7 +87,7 @@
 	{/if}
 
 	<p class="text-surface-500-400 text-sm">
-		Photos are managed in your Immich album. Add or remove them there, and the frame keeps in sync.
+		{t('admin.images.immichManaged')}
 	</p>
 
 	<div class="border-surface-200-800 flex flex-wrap items-center gap-2 border-t pt-4">
@@ -97,7 +98,7 @@
 				rel="external noreferrer"
 				class="text-primary-500 flex items-center gap-1.5 text-sm hover:underline"
 			>
-				<ExternalLinkIcon class="size-4" />Open album
+				<ExternalLinkIcon class="size-4" />{t('admin.images.openAlbum')}
 			</a>
 		{/if}
 		<button
@@ -107,7 +108,7 @@
 			disabled={syncing}
 		>
 			<RefreshCwIcon class="size-4 {syncing ? 'animate-spin' : ''}" />
-			{syncing ? 'Syncing…' : 'Sync now'}
+			{syncing ? t('admin.images.syncing') : t('admin.images.syncNow')}
 		</button>
 	</div>
 </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { DisplayDto } from '#lib/api/types.gen.js';
+	import { t } from '#lib/i18n/index.js';
 	import Field from './Field.svelte';
 	import DeviceCombobox from './DeviceCombobox.svelte';
 
@@ -16,19 +17,23 @@
 	} = $props();
 
 	// wlr-randr transform degrees (counter-clockwise, per Wayland); labels by
-	// visible effect, confirmed on-device.
-	const ROTATIONS = [
-		{ value: 0, label: 'Landscape (0°)' },
-		{ value: 90, label: 'Portrait, rotated left (90°)' },
-		{ value: 180, label: 'Upside down (180°)' },
-		{ value: 270, label: 'Portrait, rotated right (270°)' }
-	];
+	// visible effect, confirmed on-device. Labels resolve inside the template so a
+	// language switch updates them without a remount.
+	const ROTATIONS = [0, 90, 180, 270];
+
+	function rotationLabel(deg: number): string {
+		if (deg === 0) return t('admin.settings.display.rotationLandscape');
+		if (deg === 90) return t('admin.settings.display.rotationLeft');
+		if (deg === 180) return t('admin.settings.display.rotationUpsideDown');
+		if (deg === 270) return t('admin.settings.display.rotationRight');
+		return `${deg}°`;
+	}
 </script>
 
 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 	<Field
-		label="Backend"
-		help="wlopm (default) toggles the panel via the compositor. vcgencmd is the legacy path."
+		label={t('admin.settings.display.backend')}
+		help={t('admin.settings.display.backendHelp')}
 		changed={display.backend !== savedDisplay.backend}
 		onrevert={() => (display.backend = savedDisplay.backend)}
 	>
@@ -40,8 +45,8 @@
 	</Field>
 	{#if display.backend === 'wlopm'}
 		<Field
-			label="Wayland output"
-			help="Display connector name, e.g. HDMI-A-1. Pick a connected display or type one."
+			label={t('admin.settings.display.output')}
+			help={t('admin.settings.display.outputHelp')}
 			class="md:col-span-2"
 			changed={display.output !== savedDisplay.output}
 			onrevert={() => (display.output = savedDisplay.output)}
@@ -49,8 +54,8 @@
 			<DeviceCombobox bind:value={display.output} options={outputs} placeholder="HDMI-A-1" />
 		</Field>
 		<Field
-			label="Rotation"
-			help="Physical screen rotation, applied live. In portrait, portrait photos fill the screen and landscape photos pair up."
+			label={t('admin.settings.display.rotation')}
+			help={t('admin.settings.display.rotationHelp')}
 			class="md:col-span-2"
 			changed={display.rotation !== savedDisplay.rotation}
 			onrevert={() => (display.rotation = savedDisplay.rotation)}
@@ -61,13 +66,13 @@
 				disabled={!rotationSupported}
 				data-testid="setting-rotation"
 			>
-				{#each ROTATIONS as r (r.value)}
-					<option value={r.value}>{r.label}</option>
+				{#each ROTATIONS as r (r)}
+					<option value={r}>{rotationLabel(r)}</option>
 				{/each}
 			</select>
 			{#if !rotationSupported}
 				<p class="text-surface-500-400 text-xs" data-testid="setting-rotation-hint">
-					Screen rotation requires an updated install. Rerun the install script to enable it.
+					{t('admin.settings.display.rotationHint')}
 				</p>
 			{/if}
 		</Field>

@@ -21,10 +21,11 @@ export class NavComponent {
 	}
 
 	// Distinct per nav; resolve the one visible at the current viewport.
-	link(label: string): Locator {
+	// Keyed by the stable nav id (not the translated label) so tests survive i18n.
+	link(id: string): Locator {
 		return this.page
-			.getByTestId(`nav-rail-link-${label}`)
-			.or(this.page.getByTestId(`nav-bottom-link-${label}`))
+			.getByTestId(`nav-rail-link-${id}`)
+			.or(this.page.getByTestId(`nav-bottom-link-${id}`))
 			.filter({ visible: true });
 	}
 }

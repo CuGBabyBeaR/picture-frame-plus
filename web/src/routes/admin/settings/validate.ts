@@ -1,4 +1,5 @@
 import type { ConfigResponseBody, SensorDto } from '#lib/api/types.gen.js';
+import { t, type MessageKey } from '#lib/i18n/index.js';
 import { scheduleError } from '#lib/schedule.js';
 
 // The page section (sec-<value>) an issue jumps to; all but essentials are accordion items.
@@ -29,21 +30,22 @@ export function sensorTypeError(s: SensorDto): string | null {
 }
 
 function bleError(s: SensorDto): string | null {
-	if (!(s.mac ?? '').trim()) return 'MAC address is required.';
+	if (!(s.mac ?? '').trim()) return t('validation.macRequired');
 	const chars = s.characteristics ?? [];
 	for (let i = 0; i < chars.length; i++) {
 		const c = chars[i];
-		if (!(c.uuid ?? '').trim()) return `Characteristic ${i + 1} needs a UUID.`;
-		if (!(c.kind ?? '').trim()) return `Characteristic ${i + 1} needs a kind.`;
-		if (!(c.decoder ?? '').trim()) return `Characteristic ${i + 1} needs a decoder.`;
+		const n = i + 1;
+		if (!(c.uuid ?? '').trim()) return t('validation.characteristicUuid', { n });
+		if (!(c.kind ?? '').trim()) return t('validation.characteristicKind', { n });
+		if (!(c.decoder ?? '').trim()) return t('validation.characteristicDecoder', { n });
 	}
 	return null;
 }
 
 function mqttSubscriberError(s: SensorDto): string | null {
-	if (!(s.topic ?? '').trim()) return 'Topic is required.';
-	if (!(s.kind ?? '').trim()) return 'Kind is required.';
-	if (!(s.parser ?? '').trim()) return 'Parser is required.';
+	if (!(s.topic ?? '').trim()) return t('validation.topicRequired');
+	if (!(s.kind ?? '').trim()) return t('validation.kindRequired');
+	if (!(s.parser ?? '').trim()) return t('validation.parserRequired');
 	return null;
 }
 
@@ -56,8 +58,8 @@ function sensorKinds(s: SensorDto): string[] {
 }
 
 function rangeError(v: number, lo: number, hi: number, name: string): string | null {
-	if (typeof v !== 'number' || Number.isNaN(v)) return `${name} is required.`;
-	if (v < lo || v > hi) return `${name} must be between ${lo} and ${hi}.`;
+	if (typeof v !== 'number' || Number.isNaN(v)) return t('validation.required', { name });
+	if (v < lo || v > hi) return t('validation.range', { name, lo, hi });
 	return null;
 }
 
@@ -75,7 +77,10 @@ function validateSensors(sensors: SensorDto[] | null | undefined): {
 		const msg = sensorIssue(s, id, seen, owner);
 		if (!msg) continue;
 		if (id) map[id] = msg;
-		issues.push({ section: 'sensors', message: `Sensor ${id || '(no id)'}: ${msg}` });
+		issues.push({
+			section: 'sensors',
+			message: t('validation.issueSensor', { id: id || t('validation.noId'), msg })
+		});
 	}
 	return { map, issues };
 }
@@ -86,8 +91,8 @@ function sensorIssue(
 	seen: Set<string>,
 	owner: Map<string, string>
 ): string | null {
-	if (!id) return 'Sensor needs an ID.';
-	if (seen.has(id)) return `Duplicate sensor ID "${id}".`;
+	if (!id) return t('validation.sensorNoId');
+	if (seen.has(id)) return t('validation.sensorDuplicateId', { id });
 	seen.add(id);
 	const typeErr = sensorTypeError(s);
 	if (typeErr) return typeErr;
@@ -95,7 +100,8 @@ function sensorIssue(
 	for (const k of sensorKinds(s)) {
 		const key = `${roleKey}|${k}`;
 		const prior = owner.get(key);
-		if (prior) return `Collides with "${prior}" on role "${roleKey}", reading "${k}".`;
+		if (prior)
+			return t('validation.sensorCollision', { prior, role: roleKey, kind: k });
 		owner.set(key, id);
 	}
 	return null;
@@ -115,23 +121,39 @@ export function validate(cfg: ConfigResponseBody): ValidationResult {
 	const schedErr = scheduleError(cfg.display.schedule.off_at, cfg.display.schedule.on_at);
 	if (schedErr) {
 		result.essentials.schedule = schedErr;
-		result.issues.push({ section: 'essentials', message: `Screen schedule: ${schedErr}` });
+		result.issues.push({
+			section: 'essentials',
+			message: t('validation.issueSchedule', { msg: schedErr })
+		});
 	}
 
 	if (cfg.library.backend === 'immich' && !(cfg.library.immich.share_url ?? '').trim()) {
-		result.library.share_url = 'Share URL is required for the Immich backend.';
-		result.issues.push({ section: 'library', message: 'Library: Immich share URL is required.' });
+		result.library.share_url = t('validation.shareUrlRequired');
+		result.issues.push({
+			section: 'library',
+			message: t('validation.issueLibraryShareUrl')
+		});
 	}
 
-	const latErr = rangeError(cfg.weather.lat, -90, 90, 'Latitude');
+	const latErr = rangeError(
+		cfg.weather.lat,
+		-90,
+		90,
+		t('validation.nameLatitude')
+	);
 	if (latErr) {
 		result.weather.lat = latErr;
-		result.issues.push({ section: 'weather', message: `Weather: ${latErr}` });
+		result.issues.push({ section: 'weather', message: t('validation.issueWeather', { msg: latErr }) });
 	}
-	const lonErr = rangeError(cfg.weather.lon, -180, 180, 'Longitude');
+	const lonErr = rangeError(
+		cfg.weather.lon,
+		-180,
+		180,
+		t('validation.nameLongitude')
+	);
 	if (lonErr) {
 		result.weather.lon = lonErr;
-		result.issues.push({ section: 'weather', message: `Weather: ${lonErr}` });
+		result.issues.push({ section: 'weather', message: t('validation.issueWeather', { msg: lonErr }) });
 	}
 
 	validateMqtt(cfg, result);
@@ -148,26 +170,40 @@ function validateMqtt(cfg: ConfigResponseBody, result: ValidationResult) {
 	const bridgeEnabled = cfg.mqtt.bridge.enabled;
 	if ((bridgeEnabled || hasSubscriber) && !cfg.mqtt.broker.trim()) {
 		result.mqtt.broker = bridgeEnabled
-			? 'Broker is required when the bridge is enabled.'
-			: 'Broker is required while an MQTT sensor exists.';
-		result.issues.push({ section: 'mqtt', message: 'Home Assistant: broker is required.' });
-	} else if (!brokerSchemeValid(cfg.mqtt.broker)) {
-		result.mqtt.broker = 'Broker must start with tcp://, ssl://, ws:// or wss://.';
-		result.issues.push({ section: 'mqtt', message: 'Home Assistant: broker address is invalid.' });
-	}
-	if (!bridgeEnabled) return;
-	const required: [keyof ValidationResult['mqtt'], string, string][] = [
-		['node_id', cfg.mqtt.bridge.node_id, 'Node ID'],
-		['base_topic', cfg.mqtt.bridge.base_topic, 'Base topic'],
-		['discovery_prefix', cfg.mqtt.bridge.discovery_prefix, 'Discovery prefix']
-	];
-	for (const [field, value, label] of required) {
-		if (value.trim()) continue;
-		result.mqtt[field] = `${label} is required when the bridge is enabled.`;
+			? t('validation.brokerRequiredBridge')
+			: t('validation.brokerRequiredSensor');
 		result.issues.push({
 			section: 'mqtt',
-			message: `Home Assistant: ${label.toLowerCase()} is required.`
+			message: t('validation.issueMqttBrokerRequired')
 		});
+	} else if (!brokerSchemeValid(cfg.mqtt.broker)) {
+		result.mqtt.broker = t('validation.brokerScheme');
+		result.issues.push({
+			section: 'mqtt',
+			message: t('validation.issueMqttBrokerInvalid')
+		});
+	}
+	if (!bridgeEnabled) return;
+	const required: [keyof ValidationResult['mqtt'], string, MessageKey, MessageKey][] = [
+		['node_id', cfg.mqtt.bridge.node_id, 'admin.settings.mqtt.nodeId', 'validation.issueMqttNodeId'],
+		[
+			'base_topic',
+			cfg.mqtt.bridge.base_topic,
+			'admin.settings.mqtt.baseTopic',
+			'validation.issueMqttBaseTopic'
+		],
+		[
+			'discovery_prefix',
+			cfg.mqtt.bridge.discovery_prefix,
+			'admin.settings.mqtt.discoveryPrefix',
+			'validation.issueMqttDiscoveryPrefix'
+		]
+	];
+	for (const [field, value, labelKey, issueKey] of required) {
+		if (value.trim()) continue;
+		const label = t(labelKey);
+		result.mqtt[field] = t('validation.fieldRequiredBridge', { label });
+		result.issues.push({ section: 'mqtt', message: t(issueKey) });
 	}
 }
 

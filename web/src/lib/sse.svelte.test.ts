@@ -359,6 +359,7 @@ describe('SSESubscriber', () => {
 
 			const kiosk: KioskPayload = {
 				version: 'v1.0.0',
+				language: 'auto',
 				labels: { outside: 'Out', inside: 'In', humidity: 'Hum' },
 				locale: 'en-US',
 				hide_clock_date: false,

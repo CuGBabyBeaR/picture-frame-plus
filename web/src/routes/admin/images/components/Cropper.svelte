@@ -6,6 +6,7 @@
 
 	import { uploadImage } from '#lib/images.js';
 	import { toaster } from '#lib/toaster.js';
+	import { t } from '#lib/i18n/index.js';
 	import { CROP_RATIOS, getCropRatio, setCropRatio, type CropRatio } from '#lib/uploadPrefs.js';
 	import { fileToJpegBlob } from '#lib/imageProcessing.js';
 
@@ -94,11 +95,11 @@
 		try {
 			const blob = await makeBlob();
 			if (await uploadImage(blob)) {
-				toaster.success({ title: 'Image uploaded' });
+				toaster.success({ title: t('admin.images.uploaded') });
 				onUploaded();
 			}
 		} catch {
-			toaster.error({ title: 'Could not process image' });
+			toaster.error({ title: t('admin.images.processFailed') });
 		} finally {
 			uploading = false;
 		}
@@ -117,7 +118,11 @@
 </script>
 
 <div class={`w-full space-y-3 ${className}`}>
-	<div class="flex flex-wrap justify-center gap-2" role="group" aria-label="Crop ratio">
+	<div
+		class="flex flex-wrap justify-center gap-2"
+		role="group"
+		aria-label={t('admin.images.cropRatio')}
+	>
 		{#each CROP_RATIOS as r (r.id)}
 			<button
 				type="button"
@@ -149,7 +154,7 @@
 			onclick={upload}
 			disabled={uploading}
 		>
-			{uploading ? 'Uploading…' : 'Upload'}
+			{uploading ? t('admin.images.uploading') : t('admin.images.upload')}
 		</button>
 		<button
 			class="btn preset-outlined-primary-500"
@@ -157,10 +162,10 @@
 			onclick={uploadOriginal}
 			disabled={uploading}
 		>
-			Upload without cropping
+			{t('admin.images.uploadOriginal')}
 		</button>
 		<button class="btn preset-tonal-surface" onclick={onCancel} disabled={uploading}>
-			Cancel
+			{t('common.cancel')}
 		</button>
 	</div>
 </div>

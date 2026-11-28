@@ -22,6 +22,7 @@
 	import { moveUp, moveDown, moveToStart, moveToEnd } from '#lib/reorder.js';
 	import { syncLibrary } from '#lib/library.js';
 	import { getSSEContext } from '#lib/sse.svelte.js';
+	import { t } from '#lib/i18n/index.js';
 	import ConfirmDialog from '#lib/ConfirmDialog.svelte';
 	import Cropper from './components/Cropper.svelte';
 	import UploadDropzone from './components/UploadDropzone.svelte';
@@ -153,9 +154,9 @@
 	}
 
 	function subtitle(): string {
-		if (data.library === null) return 'Manage the photos shown on your frame.';
-		if (data.library.backend === 'immich') return 'Your frame mirrors an Immich album.';
-		return 'Add photos and manage what plays on your frame.';
+		if (data.library === null) return t('admin.images.subtitleManage');
+		if (data.library.backend === 'immich') return t('admin.images.subtitleImmich');
+		return t('admin.images.subtitleFs');
 	}
 
 	function openImage(name: string) {
@@ -243,7 +244,9 @@
 		<button
 			type="button"
 			class="absolute inset-0 size-full cursor-pointer"
-			aria-label={selecting ? `Select ${name}` : `Preview ${name}`}
+			aria-label={selecting
+				? t('admin.images.selectPhoto', { name })
+				: t('admin.images.previewPhoto', { name })}
 			onclick={() => openImage(name)}
 		>
 			<img
@@ -293,7 +296,7 @@
 					type="button"
 					class="btn-icon btn-icon-sm preset-tonal"
 					data-testid="photo-move-start-{name}"
-					aria-label="Move {name} to start"
+					aria-label={t('admin.images.moveStart', { name })}
 					onclick={() => move(name, moveToStart)}
 				>
 					<ChevronsUpIcon class="size-4" />
@@ -302,7 +305,7 @@
 					type="button"
 					class="btn-icon btn-icon-sm preset-tonal"
 					data-testid="photo-move-up-{name}"
-					aria-label="Move {name} up"
+					aria-label={t('admin.images.moveUp', { name })}
 					onclick={() => move(name, moveUp)}
 				>
 					<ArrowUpIcon class="size-4" />
@@ -311,7 +314,7 @@
 					type="button"
 					class="btn-icon btn-icon-sm preset-tonal"
 					data-testid="photo-move-down-{name}"
-					aria-label="Move {name} down"
+					aria-label={t('admin.images.moveDown', { name })}
 					onclick={() => move(name, moveDown)}
 				>
 					<ArrowDownIcon class="size-4" />
@@ -320,7 +323,7 @@
 					type="button"
 					class="btn-icon btn-icon-sm preset-tonal"
 					data-testid="photo-move-end-{name}"
-					aria-label="Move {name} to end"
+					aria-label={t('admin.images.moveEnd', { name })}
 					onclick={() => move(name, moveToEnd)}
 				>
 					<ChevronsDownIcon class="size-4" />
@@ -332,16 +335,16 @@
 
 <div class="mx-auto w-full max-w-5xl space-y-6">
 	<header class="space-y-1">
-		<h1 class="h2">Photos</h1>
+		<h1 class="h2">{t('admin.images.photos')}</h1>
 		<p class="text-surface-500-400 text-sm">{subtitle()}</p>
 	</header>
 
 	{#if data.library === null}
 		<div class="card bg-surface-100-900 reveal space-y-2 p-6">
-			<h2 class="h4 text-error-500">Library status unavailable</h2>
+			<h2 class="h4 text-error-500">{t('admin.images.statusUnavailable')}</h2>
 			<p class="text-surface-500-400 text-sm">
-				{data.libraryError ?? 'Could not reach /api/library.'}
-				Uploads and deletes are disabled until status can be confirmed.
+				{data.libraryError ?? t('admin.images.libraryUnreachable')}
+				{t('admin.images.uploadDisabled')}
 			</p>
 		</div>
 	{:else if isFs}
@@ -365,13 +368,15 @@
 	{/if}
 
 	{#if data.images === null}
-		<p class="reveal text-error-500 delay-75">Could not load images: {data.imagesError}</p>
+		<p class="reveal text-error-500 delay-75">
+			{t('admin.images.loadFailed', { error: data.imagesError ?? '' })}
+		</p>
 	{:else if images.length > 0}
 		<div class="space-y-4">
 			<div class="reveal flex items-center justify-between gap-2 delay-75">
 				<div class="flex items-center gap-2">
 					<ImageIcon class="text-primary-500 size-5" />
-					<h2 class="h4">Your photos</h2>
+					<h2 class="h4">{t('admin.images.yourPhotos')}</h2>
 					<span class="text-surface-500-400 text-sm">({images.length})</span>
 				</div>
 				{#if isFs}
@@ -381,7 +386,7 @@
 							data-testid="photos-arrange-done"
 							onclick={stopArranging}
 						>
-							Done
+							{t('common.done')}
 						</button>
 					{:else if selecting}
 						<div class="flex items-center gap-2">
@@ -391,15 +396,17 @@
 								onclick={() => (bulkConfirm = true)}
 								disabled={selected.size === 0}
 							>
-								<Trash2Icon class="size-4" />Delete {selected.size}
-							</button>
-							<button
+								<Trash2Icon class="size-4" />{t('admin.images.deleteCount', {
+									count: selected.size
+								})}
+								</button>
+								<button
 								class="btn btn-sm preset-tonal-surface"
 								data-testid="photos-select-cancel"
 								onclick={cancelSelecting}
-							>
-								Cancel
-							</button>
+								>
+								{t('common.cancel')}
+								</button>
 						</div>
 					{:else}
 						<div class="flex items-center gap-2">
@@ -408,15 +415,15 @@
 								data-testid="photos-arrange"
 								onclick={startArranging}
 							>
-								Arrange
-							</button>
+								{t('admin.images.arrange')}
+								</button>
 							<button
 								class="btn btn-sm preset-tonal-surface"
 								data-testid="photos-select"
 								onclick={startSelecting}
 							>
-								Select
-							</button>
+								{t('admin.images.select')}
+								</button>
 						</div>
 					{/if}
 				{/if}
@@ -424,9 +431,9 @@
 
 			{#if arranging && shuffleOn}
 				<div class="card preset-tonal-warning p-3 text-sm" data-testid="photos-shuffle-hint">
-					Shuffle is on, so this order will not affect playback until you turn it off in
-					<a class="anchor" href={resolve('admin/settings')}>Settings</a>
-					.
+					{t('admin.images.shuffleHintPrefix')}
+					<a class="anchor" href={resolve('admin/settings')}>{t('admin.nav.settings')}</a>
+					{t('admin.images.shuffleHintSuffix')}
 				</div>
 			{/if}
 
@@ -462,8 +469,8 @@
 			class="card bg-surface-100-900 text-surface-500-400 reveal flex flex-col items-center gap-2 p-10 text-center delay-75"
 		>
 			<ImageIcon class="size-8" />
-			<p class="font-medium">No photos yet</p>
-			<p class="text-sm">Add photos to your Immich album and they’ll appear here.</p>
+			<p class="font-medium">{t('admin.images.empty')}</p>
+			<p class="text-sm">{t('admin.images.emptyRemote')}</p>
 		</div>
 	{/if}
 </div>
@@ -477,24 +484,27 @@
 
 <ConfirmDialog
 	open={pendingDelete !== null}
-	title="Delete photo?"
-	confirmLabel={deleting ? 'Deleting…' : 'Delete'}
+	title={t('admin.images.deleteTitle')}
+	confirmLabel={deleting ? t('admin.images.deleting') : t('common.delete')}
 	busy={deleting}
 	confirmTestid="photo-delete-confirm"
 	onconfirm={confirmDelete}
 	onclose={() => (pendingDelete = null)}
 >
-	This will permanently delete <span class="font-mono">{pendingDelete}</span>.
+	{t('admin.images.deleteBodyPrefix')}
+	<span class="font-mono">{pendingDelete}</span>{t('admin.images.deleteBodySuffix')}
 </ConfirmDialog>
 
 <ConfirmDialog
 	open={bulkConfirm}
-	title="Delete {selected.size} photos?"
-	confirmLabel={deleting ? 'Deleting…' : `Delete ${selected.size}`}
+	title={t('admin.images.deleteManyTitle', { count: selected.size })}
+	confirmLabel={deleting
+		? t('admin.images.deleting')
+		: t('admin.images.deleteCount', { count: selected.size })}
 	busy={deleting}
 	confirmTestid="photos-bulk-confirm"
 	onconfirm={confirmBulkDelete}
 	onclose={() => (bulkConfirm = false)}
 >
-	This will permanently delete the selected photos.
+	{t('admin.images.deleteBulkBody')}
 </ConfirmDialog>

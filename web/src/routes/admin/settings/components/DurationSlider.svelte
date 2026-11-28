@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Slider } from '@skeletonlabs/skeleton-svelte';
 	import { toSeconds, formatDuration, sliderOptions, type DurationScale } from '#lib/duration.js';
+	import { t } from '#lib/i18n/index.js';
 	import Field from './Field.svelte';
 	import DurationEditor from './DurationEditor.svelte';
 
@@ -11,7 +12,7 @@
 		label,
 		testid,
 		help,
-		zeroLabel = 'Off',
+		zeroLabel,
 		changed = false,
 		disabled = false,
 		onrevert
@@ -29,12 +30,15 @@
 		onrevert?: () => void;
 	} = $props();
 
+	// Resolved reactively so a language switch relabels an already-mounted slider.
+	const zero = $derived(zeroLabel ?? t('common.off'));
+
 	// What the open editor last wrote; Discard, Revert or a drag changes value and closes it.
 	let written = $state<string | null>(null);
 	let readoutButton: HTMLButtonElement | undefined = $state();
 
 	const editing = $derived(written === value && !disabled);
-	const readout = $derived(formatDuration(value, zeroLabel));
+	const readout = $derived(formatDuration(value, zero));
 	const options = $derived(sliderOptions(scale.stops, value, saved));
 	const index = $derived(options.findIndex((o) => toSeconds(o) === toSeconds(value)));
 
@@ -64,8 +68,8 @@
 					? 'text-primary-500'
 					: 'hover:text-primary-500 underline decoration-current/40 decoration-dotted underline-offset-4 disabled:no-underline'
 			]}
-			title="Set a custom value"
-			aria-label="{label}: {readout}, edit"
+			title={t('admin.settings.duration.setCustom')}
+			aria-label={t('admin.settings.duration.edit', { label, readout })}
 			aria-expanded={editing}
 			{disabled}
 			onclick={() => (written = value)}
@@ -75,7 +79,7 @@
 		</button>
 	{/snippet}
 	{#if editing}
-		<DurationEditor {value} {scale} {label} {zeroLabel} {testid} onwrite={write} onclose={close} />
+		<DurationEditor {value} {scale} {label} zeroLabel={zero} {testid} onwrite={write} onclose={close} />
 	{/if}
 	<Slider
 		value={[index]}

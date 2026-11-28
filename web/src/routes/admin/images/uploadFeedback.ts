@@ -1,4 +1,5 @@
 import type { BulkUploadResult } from '#lib/images.js';
+import { t, tp } from '#lib/i18n/index.js';
 
 // Matches the toaster's method names, so a caller can pick one by type.
 export interface ToastMessage {
@@ -14,35 +15,39 @@ export interface RejectedFile {
 
 const namedFailureLimit = 3;
 
+// Resolved per call so the message reflects the language in effect right now.
 function photoCount(n: number): string {
-	return `${n} ${n === 1 ? 'photo' : 'photos'}`;
+	return tp('upload.photoCount', n);
 }
 
 function failedList(names: string[]): string {
 	if (names.length <= namedFailureLimit) return names.join(', ');
 	const named = names.slice(0, namedFailureLimit).join(', ');
-	return `${named} and ${names.length - namedFailureLimit} more`;
+	return t('upload.moreNames', { named, count: names.length - namedFailureLimit });
 }
 
 export function bulkUploadMessage(result: BulkUploadResult): ToastMessage {
 	if (result.outcome === 'unreachable') {
 		return {
 			type: 'error',
-			title: 'The frame stopped accepting photos',
-			description: `Added ${photoCount(result.added)} first. Check the frame, then add the rest.`
+			title: t('upload.frameStoppedTitle'),
+			description: t('upload.frameStoppedBody', { added: photoCount(result.added) })
 		};
 	}
 	if (result.outcome === 'stopped') {
-		return { type: 'info', title: `Stopped. Added ${photoCount(result.added)}` };
+		return {
+			type: 'info',
+			title: t('upload.stoppedTitle', { added: photoCount(result.added) })
+		};
 	}
 	if (result.failed.length > 0) {
 		return {
 			type: 'warning',
-			title: `Added ${photoCount(result.added)}`,
-			description: `Could not add ${failedList(result.failed)}.`
+			title: t('upload.addedTitle', { added: photoCount(result.added) }),
+			description: t('upload.failedBody', { names: failedList(result.failed) })
 		};
 	}
-	return { type: 'success', title: `Added ${photoCount(result.added)}` };
+	return { type: 'success', title: t('upload.addedTitle', { added: photoCount(result.added) }) };
 }
 
 export function rejectedFilesMessage(rejected: RejectedFile[], maxFiles: number): ToastMessage {
@@ -51,13 +56,13 @@ export function rejectedFilesMessage(rejected: RejectedFile[], maxFiles: number)
 	if (rejected.some((file) => file.errors.includes('TOO_MANY_FILES'))) {
 		return {
 			type: 'warning',
-			title: `Add up to ${maxFiles} photos at a time`,
-			description: 'Nothing was added. Select fewer photos and try again.'
+			title: t('upload.tooManyTitle', { max: maxFiles }),
+			description: t('upload.tooManyBody')
 		};
 	}
 	return {
 		type: 'warning',
-		title: 'Some files were left out',
-		description: 'Only image files can be added.'
+		title: t('upload.someLeftOutTitle'),
+		description: t('upload.someLeftOutBody')
 	};
 }

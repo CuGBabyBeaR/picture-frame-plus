@@ -2,6 +2,7 @@ import { invalidate } from '$app/navigation';
 import { apiGetLibrary, apiSyncLibrary } from '#lib/api/sdk.gen.js';
 import type { LibrarySync } from '#lib/api/types.gen.js';
 import { toaster } from './toaster';
+import { t, tp } from '#lib/i18n/index.js';
 
 export async function loadLibrary(fetch: typeof globalThis.fetch) {
 	const { data, error } = await apiGetLibrary({ fetch });
@@ -36,7 +37,7 @@ export async function syncLibrary(
 ): Promise<boolean> {
 	const { error } = await apiSyncLibrary();
 	if (error) {
-		toaster.error({ title: 'Could not start sync', description: 'Server returned an error' });
+		toaster.error({ title: t('toast.syncStartFailed'), description: t('toast.serverError') });
 		return false;
 	}
 
@@ -45,16 +46,16 @@ export async function syncLibrary(
 
 	if (!result) {
 		// Outran the budget; the 30s poll will catch it.
-		toaster.success({ title: 'Sync started', description: 'New photos will appear shortly.' });
+		toaster.success({ title: t('toast.syncStarted'), description: t('toast.syncSoon') });
 		return true;
 	}
 	if (result.last_error) {
-		toaster.error({ title: 'Sync finished with errors', description: result.last_error });
+		toaster.error({ title: t('toast.syncErrors'), description: result.last_error });
 		return false;
 	}
 	toaster.success({
-		title: 'Sync complete',
-		description: `${result.asset_count} ${result.asset_count === 1 ? 'photo' : 'photos'} in your album`
+		title: t('toast.syncComplete'),
+		description: tp('toast.syncAlbumCount', result.asset_count)
 	});
 	return true;
 }

@@ -25,6 +25,7 @@ vi.mock('#lib/api/sdk.gen.js', () => ({
 const sampleConfig = {
 	log_level: 'info' as const,
 	bluetooth_adapter: 'hci0',
+	ui: { language: 'auto' as const },
 	display: {
 		blank_after: '20m',
 		backend: 'wlopm' as const,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
 	import type { UpdaterDto } from '#lib/api/types.gen.js';
+	import { t } from '#lib/i18n/index.js';
 	import SecretField from '#lib/SecretField.svelte';
 	import Field from './Field.svelte';
 
@@ -19,15 +20,14 @@
 
 <div class="space-y-4">
 	<p class="text-surface-500-400 text-sm">
-		The frame checks for updates on its own; install them from the dashboard when one appears. These
-		settings control automatic installs and where releases come from.
+		{t('admin.settings.updates.intro')}
 	</p>
 
 	<div class="flex items-center justify-between gap-3">
 		<div class="min-w-0">
-			<p class="label-text">Automatic updates</p>
+			<p class="label-text">{t('admin.settings.updates.auto')}</p>
 			<p class="text-surface-500-400 text-xs">
-				Install same-version-line updates overnight. Takes effect after a restart.
+				{t('admin.settings.updates.autoHelp')}
 			</p>
 		</div>
 		<Switch
@@ -36,7 +36,7 @@
 			data-testid="auto-update-switch"
 		>
 			<Switch.HiddenInput />
-			<Switch.Label class="sr-only">Automatic updates</Switch.Label>
+			<Switch.Label class="sr-only">{t('admin.settings.updates.auto')}</Switch.Label>
 			<Switch.Control><Switch.Thumb /></Switch.Control>
 		</Switch>
 	</div>
@@ -44,8 +44,8 @@
 	{#if updater.auto_update}
 		<div class="border-surface-300-700 border-l-2 pl-4">
 			<Field
-				label="Check time"
-				help="Hour of day (frame's local time) to check and install automatically."
+				label={t('admin.settings.updates.checkTime')}
+				help={t('admin.settings.updates.checkTimeHelp')}
 				changed={updater.update_hour !== savedUpdater.update_hour}
 				onrevert={() => (updater.update_hour = savedUpdater.update_hour)}
 			>
@@ -59,10 +59,10 @@
 	{/if}
 
 	<div class="border-surface-300-700 space-y-4 border-t pt-4">
-		<p class="text-surface-500-400 text-xs">Advanced. Most frames never need these.</p>
+		<p class="text-surface-500-400 text-xs">{t('admin.settings.updates.advanced')}</p>
 		<Field
-			label="Release source"
-			help="GitHub repo (owner/name) to fetch releases from. Leave blank to track the official releases."
+			label={t('admin.settings.updates.releaseSource')}
+			help={t('admin.settings.updates.releaseSourceHelp')}
 			changed={updater.github_repo !== savedUpdater.github_repo}
 			onrevert={() => (updater.github_repo = savedUpdater.github_repo)}
 		>
@@ -76,9 +76,9 @@
 		</Field>
 
 		<SecretField
-			label="Access token"
-			placeholder="None (public repo)"
-			warningText="Token will be removed on save."
+			label={t('admin.settings.updates.accessToken')}
+			placeholder={t('admin.settings.updates.nonePublic')}
+			warningText={t('admin.settings.updates.tokenRemoved')}
 			bind:value={updater.github_token}
 			bind:isSet={updater.github_token_set}
 			wasSet={savedUpdater.github_token_set}

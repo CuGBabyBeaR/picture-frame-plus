@@ -58,6 +58,9 @@ export default defineConfig({
 	build: { license: true },
 	test: {
 		expect: { requireAssertions: true },
+		// The admin dictionary is lazily registered in the app; tests assert against
+		// admin copy, so register it once per run.
+		setupFiles: ['./src/lib/i18n/register-for-tests.ts'],
 		projects: [
 			{
 				extends: './vite.config.ts',
@@ -69,7 +72,8 @@ export default defineConfig({
 						instances: [{ browser: 'chromium', headless: true }]
 					},
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
-					exclude: ['src/lib/server/**']
+					exclude: ['src/lib/server/**'],
+					setupFiles: ['./src/lib/i18n/register-for-tests.ts']
 				}
 			},
 
@@ -79,7 +83,8 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+					setupFiles: ['./src/lib/i18n/register-for-tests.ts']
 				}
 			}
 		]

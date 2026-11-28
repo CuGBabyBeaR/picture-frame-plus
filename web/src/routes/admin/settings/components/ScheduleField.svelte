@@ -2,6 +2,7 @@
 	import type { ScheduleDto } from '#lib/api/types.gen.js';
 	import { XIcon } from '@lucide/svelte';
 	import { scheduleSummary } from '#lib/schedule.js';
+	import { t } from '#lib/i18n/index.js';
 	import { eq } from '../utils';
 	import Field from './Field.svelte';
 
@@ -17,38 +18,45 @@
 		error?: string;
 	} = $props();
 
-	const times: { key: 'off_at' | 'on_at'; id: string; label: string }[] = [
-		{ key: 'off_at', id: 'off', label: 'Turn off at' },
-		{ key: 'on_at', id: 'on', label: 'Turn on at' }
+	// Labels resolve in the template so a language switch relabels the inputs.
+	const slots: { key: 'off_at' | 'on_at'; id: string }[] = [
+		{ key: 'off_at', id: 'off' },
+		{ key: 'on_at', id: 'on' }
 	];
+
+	function slotLabel(key: 'off_at' | 'on_at'): string {
+		return key === 'off_at'
+			? t('admin.settings.schedule.offAt')
+			: t('admin.settings.schedule.onAt');
+	}
 </script>
 
 <Field
-	label="Screen schedule"
-	help="Uses the frame's time zone. Works without a motion sensor."
+	label={t('admin.settings.schedule.title')}
+	help={t('admin.settings.schedule.help')}
 	changed={!eq(schedule, saved)}
 	onrevert={() => (schedule = { ...saved })}
 	{error}
 >
 	<div class="grid grid-cols-2 gap-2">
-		{#each times as t (t.id)}
+		{#each slots as slot (slot.id)}
 			<label class="space-y-1">
-				<span class="text-surface-600-400 text-xs">{t.label}</span>
+				<span class="text-surface-600-400 text-xs">{slotLabel(slot.key)}</span>
 				<div class="relative">
 					<input
-						class={['input', schedule[t.key] && 'pe-10']}
+						class={['input', schedule[slot.key] && 'pe-10']}
 						type="time"
-						bind:value={schedule[t.key]}
+						bind:value={schedule[slot.key]}
 						aria-invalid={error ? true : undefined}
-						data-testid="schedule-{t.id}"
+						data-testid="schedule-{slot.id}"
 					/>
-					{#if schedule[t.key]}
+					{#if schedule[slot.key]}
 						<button
 							type="button"
 							class="btn-icon btn-icon-xs preset-tonal hover:preset-filled-error-500 absolute end-1.5 top-1/2 -translate-y-1/2"
-							aria-label="Clear {t.id} time"
-							onclick={() => (schedule[t.key] = '')}
-							data-testid="schedule-{t.id}-clear"
+							aria-label={t('admin.settings.schedule.clear', { id: slot.id })}
+							onclick={() => (schedule[slot.key] = '')}
+							data-testid="schedule-{slot.id}-clear"
 						>
 							<XIcon size={16} />
 						</button>

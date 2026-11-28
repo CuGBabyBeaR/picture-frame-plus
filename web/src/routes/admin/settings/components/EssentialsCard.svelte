@@ -1,7 +1,8 @@
 <script lang="ts">
-	import type { SlideshowDto, DisplayDto, SensorDto } from '#lib/api/types.gen.js';
+	import type { SlideshowDto, DisplayDto, SensorDto, Uidto } from '#lib/api/types.gen.js';
 	import { SlidersHorizontalIcon } from '@lucide/svelte';
 	import { DURATIONS } from '#lib/duration.js';
+	import { applyLanguageSetting, clearStoredLocale, setLocale, t } from '#lib/i18n/index.js';
 	import { eq, hasMotionSensor } from '../utils';
 	import DurationSlider from './DurationSlider.svelte';
 	import LocaleCombobox from './LocaleCombobox.svelte';
@@ -13,15 +14,21 @@
 	let {
 		slideshow = $bindable(),
 		display = $bindable(),
+		ui = $bindable(),
 		savedSlideshow,
 		savedDisplay,
+		savedUi,
+		languages = ['auto', 'en', 'zh-CN'],
 		sensors,
 		errors
 	}: {
 		slideshow: SlideshowDto;
 		display: DisplayDto;
+		ui: Uidto;
 		savedSlideshow: SlideshowDto;
 		savedDisplay: DisplayDto;
+		savedUi: Uidto;
+		languages?: string[];
 		sensors: SensorDto[] | null;
 		errors: { schedule?: string };
 	} = $props();
@@ -31,15 +38,36 @@
 	const splitChanged = $derived(slideshow.split_screen !== savedSlideshow.split_screen);
 	// structural compare so a new label field is covered without touching this
 	const labelsChanged = $derived(!eq(display.labels, savedDisplay.labels));
+	const languageChanged = $derived(ui.language !== savedUi.language);
+
+	// Language names are always shown in their own language, so they don't follow t().
+	function languageName(tag: string): string {
+		if (tag === 'auto') return `${t('settings.language.auto')}`;
+		if (tag === 'en') return t('language.en');
+		if (tag === 'zh-CN') return t('language.zh-CN');
+		return tag;
+	}
+
+	// Applied immediately for the open page; saving persists it for the kiosk too.
+	// Picking "auto" drops the stored choice so it really follows the browser again.
+	function previewLanguage(next: string) {
+		if (next === 'en' || next === 'zh-CN') {
+			setLocale(next);
+			return;
+		}
+		clearStoredLocale();
+		applyLanguageSetting('auto');
+	}
 </script>
 
 <div id="sec-essentials" class="card bg-surface-100-900 scroll-mt-20 space-y-5 p-6">
 	<h2 class="h4 flex items-center gap-2">
-		<SlidersHorizontalIcon class="text-primary-500 size-5" /> Essentials
+		<SlidersHorizontalIcon class="text-primary-500 size-5" />
+		{t('admin.settings.essentials.title')}
 	</h2>
 
 	<DurationSlider
-		label="Advance photo every"
+		label={t('admin.settings.essentials.interval')}
 		scale={DURATIONS.slideshowInterval}
 		testid="slideshow-interval"
 		bind:value={slideshow.interval}
@@ -49,7 +77,7 @@
 	/>
 
 	<ToggleRow
-		label="Shuffle photos"
+		label={t('admin.settings.essentials.shuffle')}
 		checked={slideshow.randomize}
 		changed={randomizeChanged}
 		onchange={(v) => (slideshow.randomize = v)}
@@ -57,7 +85,7 @@
 	/>
 
 	<ToggleRow
-		label="Split-screen pairing"
+		label={t('admin.settings.essentials.splitScreen')}
 		checked={slideshow.split_screen}
 		changed={splitChanged}
 		onchange={(v) => (slideshow.split_screen = v)}
@@ -66,11 +94,11 @@
 	/>
 
 	<DurationSlider
-		label="Turn screen off when idle"
-		help="A motion sensor wakes the screen after it blanks."
+		label={t('admin.settings.essentials.blankAfter')}
+		help={t('admin.settings.essentials.blankAfterHelp')}
 		scale={DURATIONS.blankAfter}
 		testid="blank-after"
-		zeroLabel="Never"
+		zeroLabel={t('admin.settings.essentials.never')}
 		disabled={!motion}
 		bind:value={display.blank_after}
 		saved={savedDisplay.blank_after}
@@ -79,7 +107,7 @@
 	/>
 	{#if !motion}
 		<p class="text-surface-500-400 -mt-3 text-xs">
-			Add a motion sensor to enable idle blanking. Without one, the screen couldn't wake again.
+			{t('admin.settings.essentials.motionHint')}
 		</p>
 	{/if}
 
@@ -91,8 +119,29 @@
 	/>
 
 	<Field
-		label="Language"
-		help="Date and clock format on the frame."
+		label={t('admin.settings.essentials.interfaceLanguage')}
+		help={t('settings.language.help')}
+		changed={languageChanged}
+		onrevert={() => {
+			ui.language = savedUi.language;
+			previewLanguage(savedUi.language);
+		}}
+	>
+		<select
+			class="select"
+			bind:value={ui.language}
+			onchange={() => previewLanguage(ui.language)}
+			data-testid="setting-ui-language"
+		>
+			{#each languages as tag (tag)}
+				<option value={tag}>{languageName(tag)}</option>
+			{/each}
+		</select>
+	</Field>
+
+	<Field
+		label={t('admin.settings.essentials.clockLanguage')}
+		help={t('admin.settings.essentials.clockLanguageHelp')}
 		changed={display.locale !== savedDisplay.locale}
 		onrevert={() => (display.locale = savedDisplay.locale)}
 	>
@@ -100,8 +149,8 @@
 	</Field>
 
 	<Field
-		label="Time zone"
-		help="Time zone for the clock and date on the frame. Leave as browser default to follow the device."
+		label={t('admin.settings.essentials.timezone')}
+		help={t('admin.settings.essentials.timezoneHelp')}
 		changed={display.timezone !== savedDisplay.timezone}
 		onrevert={() => (display.timezone = savedDisplay.timezone)}
 	>
@@ -109,7 +158,7 @@
 	</Field>
 
 	<ToggleRow
-		label="Hide clock and date"
+		label={t('admin.settings.essentials.hideClockDate')}
 		checked={display.hide_clock_date}
 		changed={display.hide_clock_date !== savedDisplay.hide_clock_date}
 		onchange={(v) => (display.hide_clock_date = v)}
@@ -118,8 +167,8 @@
 	/>
 
 	<Field
-		label="Reading labels"
-		help="Captions under the readings on the frame, in your own words. Leave one empty to hide it."
+		label={t('admin.settings.essentials.readingLabels')}
+		help={t('admin.settings.essentials.readingLabelsHelp')}
 		changed={labelsChanged}
 		onrevert={() => (display.labels = { ...savedDisplay.labels })}
 	>
@@ -128,23 +177,23 @@
 				class="input"
 				type="text"
 				bind:value={display.labels.outside}
-				placeholder="Outside"
-				aria-label="Outside reading label"
+				placeholder={t('admin.settings.essentials.labelOutside')}
+				aria-label={t('admin.settings.essentials.ariaOutside')}
 				data-testid="setting-label-outside"
 			/>
 			<input
 				class="input"
 				type="text"
 				bind:value={display.labels.inside}
-				placeholder="Inside"
-				aria-label="Inside reading label"
+				placeholder={t('admin.settings.essentials.labelInside')}
+				aria-label={t('admin.settings.essentials.ariaInside')}
 			/>
 			<input
 				class="input"
 				type="text"
 				bind:value={display.labels.humidity}
-				placeholder="Humidity"
-				aria-label="Humidity reading label"
+				placeholder={t('admin.settings.essentials.labelHumidity')}
+				aria-label={t('admin.settings.essentials.ariaHumidity')}
 			/>
 		</div>
 	</Field>

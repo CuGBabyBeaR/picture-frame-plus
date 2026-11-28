@@ -8,6 +8,7 @@
 		BookOpenIcon,
 		ExternalLinkIcon
 	} from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.js';
 	import { loadLicenses, checkForUpdate } from '#lib/updater.js';
 	import { REPO_URL, DOCS_URL } from '#lib/links.js';
 
@@ -70,18 +71,18 @@
 						<ImageIcon class="size-6" />
 					</div>
 					<div>
-						<Dialog.Title class="text-lg font-semibold">Picture Frame</Dialog.Title>
-						<p class="text-surface-500-400 text-sm">A frame for the photos you love.</p>
+						<Dialog.Title class="text-lg font-semibold">{t('admin.about.appName')}</Dialog.Title>
+						<p class="text-surface-500-400 text-sm">{t('admin.about.tagline')}</p>
 					</div>
 				</div>
 
 				<dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
 					<div>
-						<dt class="text-surface-500-400 text-xs">Version</dt>
+						<dt class="text-surface-500-400 text-xs">{t('admin.dashboard.version')}</dt>
 						<dd class="font-medium tabular-nums" data-testid="about-version">{current}</dd>
 					</div>
 					<div>
-						<dt class="text-surface-500-400 text-xs">Platform</dt>
+						<dt class="text-surface-500-400 text-xs">{t('admin.about.platform')}</dt>
 						<dd class="font-medium" data-testid="about-platform">{platform}</dd>
 					</div>
 				</dl>
@@ -94,7 +95,7 @@
 					data-testid="about-check"
 				>
 					<RefreshCwIcon class="size-4 {checking ? 'animate-spin' : ''}" />
-					{checking ? 'Checking…' : 'Check for updates'}
+					{checking ? t('admin.about.checking') : t('admin.about.checkUpdates')}
 				</button>
 
 				<div class="border-surface-300-700 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-sm">
@@ -117,7 +118,7 @@
 						data-testid="about-docs"
 					>
 						<BookOpenIcon class="size-4" />
-						Documentation
+						{t('admin.about.docs')}
 						<ExternalLinkIcon class="size-3.5 opacity-60" />
 					</a>
 				</div>
@@ -129,7 +130,7 @@
 						onclick={toggleLicenses}
 						data-testid="about-licenses-toggle"
 					>
-						<span>Third-party licenses</span>
+						<span>{t('admin.about.licenses')}</span>
 						<ChevronDownIcon
 							class="size-4 transition-transform {showLicenses ? 'rotate-180' : ''}"
 						/>
@@ -137,9 +138,9 @@
 					{#if showLicenses}
 						<div class="mt-2">
 							{#if licensesState === 'loading'}
-								<p class="text-surface-500-400 text-sm">Loading…</p>
+								<p class="text-surface-500-400 text-sm">{t('common.loading')}</p>
 							{:else if licensesState === 'error'}
-								<p class="text-error-500 text-sm">Couldn't load license notices.</p>
+								<p class="text-error-500 text-sm">{t('admin.about.licensesFailed')}</p>
 							{:else}
 								<pre
 									class="bg-surface-200-800 max-h-64 overflow-auto rounded-lg p-3 text-xs leading-relaxed whitespace-pre-wrap"

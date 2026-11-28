@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
+	import { t } from '#lib/i18n/index.js';
 	import PasswordInput from '#lib/PasswordInput.svelte';
 
 	let {
@@ -7,8 +8,8 @@
 		isSet = $bindable(false),
 		wasSet,
 		label,
-		placeholder = 'Not set',
-		warningText = 'Will be removed on save.',
+		placeholder,
+		warningText,
 		clearTestid,
 		...rest
 	}: Omit<HTMLInputAttributes, 'value' | 'placeholder'> & {
@@ -26,7 +27,11 @@
 	<label class="label">
 		<span class="label-text">{label}</span>
 		<div class="flex w-full gap-2">
-			<PasswordInput {...rest} bind:value placeholder={isSet ? '••••••••' : placeholder} />
+			<PasswordInput
+				{...rest}
+				bind:value
+				placeholder={isSet ? '••••••••' : (placeholder ?? t('common.notSet'))}
+			/>
 			{#if isSet}
 				<button
 					type="button"
@@ -37,12 +42,12 @@
 						value = '';
 					}}
 				>
-					Clear
+					{t('common.clear')}
 				</button>
 			{/if}
 		</div>
 	</label>
 	{#if wasSet && !isSet}
-		<p class="text-warning-600 mt-1 text-xs">{warningText}</p>
+		<p class="text-warning-600 mt-1 text-xs">{warningText ?? t('common.secretWillBeRemoved')}</p>
 	{/if}
 </div>

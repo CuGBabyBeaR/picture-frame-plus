@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.js';
 	import { signalLevel } from './wifi';
 
 	let { signal }: { signal: number } = $props();
@@ -11,7 +12,7 @@
 <span
 	class="flex h-4.5 items-end gap-0.5"
 	role="img"
-	aria-label="Signal strength {signal}%"
+	aria-label={t('admin.network.signalStrength', { signal })}
 	title="{signal}%"
 >
 	{#each bars as bar, i (i)}

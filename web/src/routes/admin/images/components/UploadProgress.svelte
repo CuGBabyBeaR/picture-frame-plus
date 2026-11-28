@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { CloudUploadIcon } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.js';
 
 	let { done, total, onStop }: { done: number; total: number; onStop: () => void } = $props();
 
@@ -18,13 +19,13 @@
 	</div>
 
 	<p class="font-medium" aria-live="polite" data-testid="bulk-upload-count">
-		Adding photo {current} of {total}
+		{t('admin.images.addingOf', { current, total })}
 	</p>
 
 	<div
 		class="bg-surface-300-700 h-1.5 w-full max-w-xs overflow-hidden rounded-full"
 		role="progressbar"
-		aria-label="Adding photos"
+		aria-label={t('admin.images.adding')}
 		aria-valuenow={done}
 		aria-valuemin={0}
 		aria-valuemax={total}
@@ -41,6 +42,6 @@
 		data-testid="bulk-upload-stop"
 		onclick={onStop}
 	>
-		Stop
+		{t('common.stop')}
 	</button>
 </div>

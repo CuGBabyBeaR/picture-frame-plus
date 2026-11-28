@@ -2,6 +2,7 @@
 	import type { ImagePayload } from '#lib/api/types.gen.js';
 	import { ImageOffIcon, ShuffleIcon, ArrowRightIcon } from '@lucide/svelte';
 	import { formatDuration } from '#lib/duration.js';
+	import { t } from '#lib/i18n/index.js';
 	import Slide from '#lib/Slide.svelte';
 	import { fade } from 'svelte/transition';
 	import { sineInOut } from 'svelte/easing';
@@ -18,7 +19,7 @@
 		shuffle: boolean;
 	} = $props();
 
-	const cadence = $derived(formatDuration(interval, 'Manual'));
+	const cadence = $derived(formatDuration(interval, t('admin.dashboard.manual')));
 	const names = $derived(image?.names?.length ? image.names : null);
 	const boxAspect = $derived(aspect && aspect > 0 ? aspect : 16 / 9);
 	// Cap height so a portrait frame's preview doesn't dominate the dashboard.
@@ -26,7 +27,7 @@
 </script>
 
 <div class="card bg-surface-100-900 reveal space-y-3 p-4">
-	<h2 class="h4">Now playing</h2>
+	<h2 class="h4">{t('admin.dashboard.nowPlaying')}</h2>
 	{#if names}
 		<div
 			class="bg-surface-200-800 relative mx-auto w-full overflow-hidden rounded-lg"
@@ -46,17 +47,17 @@
 			style:max-width={boxMaxWidth}
 		>
 			<ImageOffIcon class="size-7" />
-			<p class="text-sm">Waiting for the slideshow…</p>
+			<p class="text-sm">{t('admin.dashboard.waiting')}</p>
 		</div>
 	{/if}
 	<div class="text-surface-500-400 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
 		<span class="flex items-center gap-1.5">
 			{#if shuffle}
-				<ShuffleIcon class="size-4" />Shuffle
+				<ShuffleIcon class="size-4" />{t('admin.dashboard.shuffle')}
 			{:else}
-				<ArrowRightIcon class="size-4" />In order
+				<ArrowRightIcon class="size-4" />{t('admin.dashboard.inOrder')}
 			{/if}
 		</span>
-		<span>Every {cadence}</span>
+		<span>{t('admin.dashboard.every', { value: cadence })}</span>
 	</div>
 </div>

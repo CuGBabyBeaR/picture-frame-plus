@@ -2,6 +2,7 @@ import { apiGetScreen, apiSetScreen } from '#lib/api/sdk.gen.js';
 import type { NextChangeDto } from '#lib/api/types.gen.js';
 import { nextChangeTime } from './schedule';
 import { toaster } from './toaster';
+import { t } from '#lib/i18n/index.js';
 
 export async function loadScreen(fetch: typeof globalThis.fetch) {
 	const { data, error } = await apiGetScreen({ fetch });
@@ -14,7 +15,7 @@ export async function loadScreen(fetch: typeof globalThis.fetch) {
 export async function setScreen(on: boolean): Promise<void> {
 	const { error } = await apiSetScreen({ body: { state: on ? 'on' : 'off' } });
 	if (error) {
-		toaster.error({ title: 'Could not toggle screen', description: 'Server returned an error' });
+		toaster.error({ title: t('toast.toggleScreenFailed'), description: t('toast.serverError') });
 	}
 }
 
@@ -28,11 +29,11 @@ export function screenReason(
 ): string {
 	if (!auto) {
 		return next?.on
-			? `Off. Turns back on at ${nextChangeTime(next, locale, now)}.`
-			: 'Turned off manually.';
+			? t('screen.offUntil', { time: nextChangeTime(next, locale, now) })
+			: t('screen.offManual');
 	}
-	if (!on) return 'Asleep. Wakes on motion or activity.';
+	if (!on) return t('screen.asleep');
 	return next && !next.on
-		? `Showing photos. Turns off at ${nextChangeTime(next, locale, now)}.`
-		: 'Showing photos.';
+		? t('screen.showUntil', { time: nextChangeTime(next, locale, now) })
+		: t('screen.showing');
 }

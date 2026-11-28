@@ -21,6 +21,7 @@
 		ExternalLinkIcon
 	} from '@lucide/svelte';
 	import { MANUAL_URL } from '#lib/links.js';
+	import { applyLanguageSetting, t, tp } from '#lib/i18n/index.js';
 	import { saveConfig, type ConfigResponseBody } from '#lib/config.js';
 	import { createEmptyConfig, createEmptyMeta, configPayload, eq } from './utils';
 	import { validate, sectionFromDetail } from './validate';
@@ -45,6 +46,8 @@
 
 	function normalize(cfg: ConfigResponseBody | null): ConfigResponseBody {
 		const temp = cfg ? structuredClone(cfg) : createEmptyConfig();
+		// Tolerate an older backend that predates [ui]: default to browser detection.
+		temp.ui ??= { language: 'auto' };
 		// Secrets are write-only, so the server omits them; PasswordInput needs a string.
 		temp.weather.api_key ??= '';
 		temp.mqtt.password ??= '';
@@ -57,6 +60,8 @@
 		const temp = normalize(cfg);
 		draft = temp;
 		savedConfig = structuredClone(temp);
+		// The server setting is authoritative for this and every other tab.
+		applyLanguageSetting(temp.ui?.language);
 	}
 
 	$effect(() => {
@@ -208,16 +213,21 @@
 				{#if errorCount > 0}
 					<span
 						class="badge preset-tonal-error flex items-center gap-1 text-xs"
-						title="{errorCount} {errorCount === 1 ? 'issue' : 'issues'}"
+						title={tp('admin.settings.issue', errorCount, { count: errorCount })}
 					>
 						<CircleAlertIcon class="size-3.5" />
 						{errorCount}
-						<span class="hidden md:inline">{errorCount === 1 ? 'issue' : 'issues'}</span>
+						<span class="hidden md:inline">
+							{tp('admin.settings.issue', errorCount, { count: errorCount })}
+						</span>
 					</span>
 				{:else if sectionDirty}
-					<span class="badge preset-tonal-primary flex items-center gap-1 text-xs" title="Modified">
+					<span
+						class="badge preset-tonal-primary flex items-center gap-1 text-xs"
+						title={t('common.modified')}
+					>
 						<PencilIcon class="size-3" />
-						<span class="hidden md:inline">Modified</span>
+						<span class="hidden md:inline">{t('common.modified')}</span>
 					</span>
 				{/if}
 				{#if sectionDirty}
@@ -225,11 +235,11 @@
 						type="button"
 						class="text-surface-600-300 hover:text-primary-500 pointer-events-auto flex items-center gap-1 text-xs"
 						onclick={revert}
-						aria-label="Revert {label}"
+						aria-label={t('admin.settings.revertAria', { label })}
 						data-testid="settings-revert-{value}"
 					>
 						<Undo2Icon class="size-3.5" />
-						<span class="hidden md:inline">Revert</span>
+						<span class="hidden md:inline">{t('common.revert')}</span>
 					</button>
 				{/if}
 			</div>
@@ -240,8 +250,8 @@
 <div class="mx-auto max-w-3xl space-y-6 {dirty ? 'pb-20' : ''}">
 	<header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
 		<div class="space-y-1">
-			<h1 class="h2">Settings</h1>
-			<p class="text-surface-500-400 text-sm">Tune how your frame looks and behaves.</p>
+			<h1 class="h2">{t('admin.settings.title')}</h1>
+			<p class="text-surface-500-400 text-sm">{t('admin.settings.subtitle')}</p>
 		</div>
 		<a
 			href={MANUAL_URL}
@@ -251,27 +261,27 @@
 			data-testid="settings-docs"
 		>
 			<BookOpenIcon class="size-4" />
-			Manual
+			{t('admin.settings.manual')}
 			<ExternalLinkIcon class="size-3.5 opacity-60" />
 		</a>
 	</header>
 
 	{#if data.config === null}
 		<div class="card bg-surface-100-900 p-6">
-			<p class="text-error-500">Failed to load configuration. Check the server logs.</p>
+			<p class="text-error-500">{t('admin.settings.loadFailed')}</p>
 		</div>
 	{:else}
 		{#if restartPending}
 			<div
 				class="card bg-warning-100-900 border-warning-500 flex items-center justify-between gap-4 border p-4"
 			>
-				<p class="text-sm font-medium">Some changes take effect after a restart.</p>
+				<p class="text-sm font-medium">{t('admin.settings.restartBanner')}</p>
 				<button
 					class="btn btn-sm preset-tonal-warning shrink-0"
 					data-testid="settings-restart-now"
 					onclick={() => (showRestartDialog = true)}
 				>
-					Restart now
+					{t('common.restartNow')}
 				</button>
 			</div>
 		{/if}
@@ -280,8 +290,11 @@
 			<EssentialsCard
 				bind:slideshow={draft.slideshow}
 				bind:display={draft.display}
+				bind:ui={draft.ui}
 				savedSlideshow={savedConfig.slideshow}
 				savedDisplay={savedConfig.display}
+				savedUi={savedConfig.ui}
+				languages={meta?.languages ?? ['auto', 'en', 'zh-CN']}
 				sensors={draft.sensors}
 				errors={validation.essentials}
 			/>
@@ -297,7 +310,7 @@
 				<Accordion.Item value="display">
 					{@render sectionHead(
 						'display',
-						'Display',
+						t('admin.settings.section.display'),
 						MonitorIcon,
 						displayDirty,
 						issueCounts.display ?? 0,
@@ -318,7 +331,7 @@
 				<Accordion.Item value="library">
 					{@render sectionHead(
 						'library',
-						'Photo library',
+						t('admin.settings.section.library'),
 						ImagesIcon,
 						libraryDirty,
 						issueCounts.library ?? 0,
@@ -341,7 +354,7 @@
 				<Accordion.Item value="weather">
 					{@render sectionHead(
 						'weather',
-						'Weather',
+						t('admin.settings.section.weather'),
 						CloudSunIcon,
 						weatherDirty,
 						issueCounts.weather ?? 0,
@@ -362,7 +375,7 @@
 				<Accordion.Item value="mqtt">
 					{@render sectionHead(
 						'mqtt',
-						'Home Assistant',
+						t('admin.settings.section.mqtt'),
 						HouseIcon,
 						mqttDirty,
 						issueCounts.mqtt ?? 0,
@@ -382,7 +395,7 @@
 				<Accordion.Item value="sensors">
 					{@render sectionHead(
 						'sensors',
-						'Sensors',
+						t('admin.settings.section.sensors'),
 						RadioIcon,
 						sensorsDirty,
 						issueCounts.sensors ?? 0,
@@ -405,7 +418,7 @@
 				<Accordion.Item value="system">
 					{@render sectionHead(
 						'system',
-						'System',
+						t('admin.settings.section.system'),
 						TerminalIcon,
 						systemDirty,
 						issueCounts.system ?? 0,
@@ -425,7 +438,7 @@
 				<Accordion.Item value="updates">
 					{@render sectionHead(
 						'updates',
-						'Software updates',
+						t('admin.settings.section.updates'),
 						DownloadIcon,
 						updaterDirty,
 						0,
@@ -455,7 +468,7 @@
 					{:else}
 						<ShieldOffIcon class="text-warning-500 size-5 shrink-0" />
 					{/if}
-					<span class="flex-1 text-left font-medium">Security</span>
+					<span class="flex-1 text-left font-medium">{t('admin.settings.section.security')}</span>
 					<Accordion.ItemIndicator
 						class="transition-transform duration-200 data-[state=open]:rotate-180"
 					>
@@ -487,16 +500,18 @@
 				{saveError}
 			</p>
 		{:else if !valid}
-			<button
-				type="button"
-				data-testid="settings-issues"
-				class="text-error-500 flex-1 text-left text-sm hover:underline"
-				onclick={jumpToFirstIssue}
-			>
-				Fix {validation.issues.length} issue{validation.issues.length === 1 ? '' : 's'} to save
-			</button>
+		<button
+		type="button"
+		data-testid="settings-issues"
+		class="text-error-500 flex-1 text-left text-sm hover:underline"
+		onclick={jumpToFirstIssue}
+		>
+		{tp('admin.settings.fixIssues', validation.issues.length, {
+			count: validation.issues.length
+		})}
+		</button>
 		{:else}
-			<p class="text-surface-500-400 flex-1 text-sm">Unsaved changes</p>
+		<p class="text-surface-500-400 flex-1 text-sm">{t('admin.settings.unsaved')}</p>
 		{/if}
 		<button
 			data-testid="settings-discard"
@@ -504,7 +519,7 @@
 			onclick={discard}
 			disabled={saving}
 		>
-			Discard
+			{t('admin.settings.discard')}
 		</button>
 		<button
 			data-testid="settings-save"
@@ -512,7 +527,7 @@
 			onclick={handleSave}
 			disabled={saving || !valid}
 		>
-			{saving ? 'Saving…' : 'Save'}
+			{saving ? t('admin.settings.saving') : t('common.save')}
 		</button>
 	</div>
 {/if}

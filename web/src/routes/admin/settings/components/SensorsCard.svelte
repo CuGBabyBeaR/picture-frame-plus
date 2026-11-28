@@ -1,15 +1,18 @@
 <script lang="ts">
 	import type { SensorDto, ConfigMetaBody } from '#lib/api/types.gen.js';
 	import { PencilIcon, PlusIcon, TrashIcon } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.js';
 	import SensorDialog from './SensorDialog.svelte';
 	import Field from './Field.svelte';
 	import DeviceCombobox from './DeviceCombobox.svelte';
 
-	const TYPE_LABELS: Record<string, string> = {
-		ble: 'Bluetooth',
-		'mqtt-subscriber': 'MQTT',
-		mock: 'Mock'
-	};
+	// Resolved inside the template so a language switch re-renders the badges.
+	function typeLabel(type: string): string {
+		if (type === 'ble') return t('admin.settings.sensors.typeBle');
+		if (type === 'mqtt-subscriber') return t('admin.settings.sensors.typeMqtt');
+		if (type === 'mock') return t('admin.settings.sensors.typeMock');
+		return type;
+	}
 
 	function sensorKinds(s: SensorDto): string[] {
 		const kinds: string[] = [];
@@ -59,17 +62,17 @@
 
 <div class="space-y-4">
 	<Field
-		label="Bluetooth adapter"
-		help="HCI device used for BLE sensors. Pick a detected adapter or type one."
+		label={t('admin.settings.sensors.bluetoothAdapter')}
+		help={t('admin.settings.sensors.bluetoothAdapterHelp')}
 		changed={bluetoothAdapter !== savedBluetoothAdapter}
 		onrevert={() => (bluetoothAdapter = savedBluetoothAdapter)}
 	>
 		<DeviceCombobox bind:value={bluetoothAdapter} options={adapters} placeholder="hci0" />
 	</Field>
 	<div class="border-surface-300-700 space-y-2 border-t pt-4">
-		<span class="label-text">Sensors</span>
+		<span class="label-text">{t('admin.settings.sensors.list')}</span>
 		{#if (sensors ?? []).length === 0}
-			<p class="text-surface-500-400 py-2 text-sm">No sensors yet.</p>
+			<p class="text-surface-500-400 py-2 text-sm">{t('admin.settings.sensors.empty')}</p>
 		{/if}
 		{#each sensors ?? [] as sensor (sensor.id)}
 			{const sensorError = $derived(errors?.[sensor.id])}
@@ -84,7 +87,7 @@
 						<div class="flex items-center gap-2">
 							<span class="truncate font-medium">{sensor.role || sensor.id}</span>
 							<span class="badge preset-tonal-surface text-xs">
-								{TYPE_LABELS[sensor.type] ?? sensor.type}
+								{typeLabel(sensor.type)}
 							</span>
 						</div>
 						<div class="text-surface-500-400 flex flex-wrap items-center gap-1.5 text-xs">
@@ -97,7 +100,7 @@
 					<div class="flex shrink-0 gap-1">
 						<button
 							class="btn-icon btn-icon-sm preset-tonal-surface"
-							aria-label="Edit {sensor.id}"
+							aria-label={t('admin.settings.sensors.edit', { id: sensor.id })}
 							data-testid="sensor-edit-{sensor.id}"
 							onclick={() => (dialogSensor = sensor)}
 						>
@@ -105,7 +108,7 @@
 						</button>
 						<button
 							class="btn-icon btn-icon-sm preset-tonal-error"
-							aria-label="Delete {sensor.id}"
+							aria-label={t('admin.settings.sensors.delete', { id: sensor.id })}
 							data-testid="sensor-delete-{sensor.id}"
 							onclick={() => removeSensor(sensor.id)}
 						>
@@ -123,7 +126,7 @@
 			data-testid="sensor-add"
 			onclick={() => (dialogSensor = null)}
 		>
-			<PlusIcon size={16} /> Add sensor
+			<PlusIcon size={16} /> {t('admin.settings.sensors.add')}
 		</button>
 	</div>
 </div>

@@ -2,6 +2,7 @@
 	import type { MqttDto } from '#lib/api/types.gen.js';
 	import { Switch } from '@skeletonlabs/skeleton-svelte';
 	import { DURATIONS } from '#lib/duration.js';
+	import { t } from '#lib/i18n/index.js';
 	import SecretField from '#lib/SecretField.svelte';
 	import DurationSlider from './DurationSlider.svelte';
 	import Field from './Field.svelte';
@@ -23,7 +24,7 @@
 <div class="space-y-4">
 	<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 		<Field
-			label="Broker"
+			label={t('admin.settings.mqtt.broker')}
 			error={errors?.broker}
 			changed={mqtt.broker !== savedMqtt.broker}
 			onrevert={() => (mqtt.broker = savedMqtt.broker)}
@@ -37,23 +38,22 @@
 			/>
 		</Field>
 		<Field
-			label="Client ID"
-			help="Identifies this frame to the broker. Keep it unique."
+			label={t('admin.settings.mqtt.clientId')}
+			help={t('admin.settings.mqtt.clientIdHelp')}
 			changed={mqtt.client_id !== savedMqtt.client_id}
 			onrevert={() => (mqtt.client_id = savedMqtt.client_id)}
 		>
 			<input class="input" type="text" bind:value={mqtt.client_id} placeholder="picture-frame" />
 		</Field>
 		<Field
-			label="Username"
+			label={t('admin.settings.mqtt.username')}
 			changed={mqtt.username !== savedMqtt.username}
 			onrevert={() => (mqtt.username = savedMqtt.username)}
 		>
 			<input class="input" type="text" bind:value={mqtt.username} />
 		</Field>
 		<SecretField
-			label="Password"
-			warningText="Password will be removed on save."
+			label={t('admin.settings.mqtt.password')}
 			bind:value={mqtt.password}
 			bind:isSet={mqtt.password_set}
 			wasSet={savedMqtt.password_set}
@@ -70,19 +70,19 @@
 			>
 				<Switch.HiddenInput />
 				<Switch.Control><Switch.Thumb /></Switch.Control>
-				<Switch.Label>Home Assistant bridge</Switch.Label>
+				<Switch.Label>{t('admin.settings.mqtt.bridge')}</Switch.Label>
 			</Switch>
 			{#if !brokerSet}
 				<span class="text-surface-500-400 text-xs" data-testid="mqtt-broker-hint">
-					Set a broker to enable
+					{t('admin.settings.mqtt.bridgeHint')}
 				</span>
 			{/if}
 		</div>
 		{#if mqtt.bridge.enabled}
 			<div class="border-surface-300-700 grid grid-cols-1 gap-4 border-l-2 pl-4 md:grid-cols-2">
 				<Field
-					label="Node ID"
-					help="HA device id and unique-id prefix for this frame."
+					label={t('admin.settings.mqtt.nodeId')}
+					help={t('admin.settings.mqtt.nodeIdHelp')}
 					error={errors?.node_id}
 					changed={mqtt.bridge.node_id !== savedMqtt.bridge.node_id}
 					onrevert={() => (mqtt.bridge.node_id = savedMqtt.bridge.node_id)}
@@ -96,8 +96,8 @@
 					/>
 				</Field>
 				<Field
-					label="Base topic"
-					help="Namespace for state, availability, and command topics."
+					label={t('admin.settings.mqtt.baseTopic')}
+					help={t('admin.settings.mqtt.baseTopicHelp')}
 					error={errors?.base_topic}
 					changed={mqtt.bridge.base_topic !== savedMqtt.bridge.base_topic}
 					onrevert={() => (mqtt.bridge.base_topic = savedMqtt.bridge.base_topic)}
@@ -110,8 +110,8 @@
 					/>
 				</Field>
 				<Field
-					label="Discovery prefix"
-					help="Home Assistant discovery prefix (config topics)."
+					label={t('admin.settings.mqtt.discoveryPrefix')}
+					help={t('admin.settings.mqtt.discoveryPrefixHelp')}
 					error={errors?.discovery_prefix}
 					changed={mqtt.bridge.discovery_prefix !== savedMqtt.bridge.discovery_prefix}
 					onrevert={() => (mqtt.bridge.discovery_prefix = savedMqtt.bridge.discovery_prefix)}
@@ -124,11 +124,11 @@
 					/>
 				</Field>
 				<DurationSlider
-					label="Stale after"
-					help="Report a sensor offline in HA if no reading arrives within this. Never keeps it online."
+					label={t('admin.settings.mqtt.staleAfter')}
+					help={t('admin.settings.mqtt.staleAfterHelp')}
 					scale={DURATIONS.mqttStale}
 					testid="mqtt-stale"
-					zeroLabel="Never"
+					zeroLabel={t('common.never')}
 					bind:value={mqtt.bridge.stale_after}
 					saved={savedMqtt.bridge.stale_after}
 					changed={mqtt.bridge.stale_after !== savedMqtt.bridge.stale_after}

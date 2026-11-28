@@ -6,6 +6,7 @@
 	import type { WiFiState } from '#lib/api/types.gen.js';
 	import SecretField from '#lib/SecretField.svelte';
 	import { toaster } from '#lib/toaster.js';
+	import { t } from '#lib/i18n/index.js';
 
 	let {
 		status,
@@ -36,7 +37,9 @@
 			onsave(newState);
 			apPassword = '';
 			apPasswordSet = newState.ap_has_password;
-			toaster.success({ title: enabled ? 'AP fallback enabled' : 'AP fallback disabled' });
+			toaster.success({
+				title: enabled ? t('admin.network.apEnabled') : t('admin.network.apDisabled')
+			});
 		}
 	}
 </script>
@@ -44,11 +47,11 @@
 <div class="card bg-surface-100-900 reveal space-y-4 p-6" data-testid="wifi-ap">
 	<div class="flex items-center gap-2">
 		<RouterIcon class="text-primary-500 size-5" />
-		<h2 class="h4">AP fallback</h2>
+		<h2 class="h4">{t('admin.network.apFallback')}</h2>
 	</div>
 	<p class="text-surface-500-400 text-sm">
-		If the frame can't reach a known network it raises its own WiFi hotspot named
-		<strong>{apSSIDInput}</strong>. Join it from your phone to reconnect the frame to WiFi.
+		{t('admin.network.apBodyPrefix')}
+		<strong>{apSSIDInput}</strong>{t('admin.network.apBodySuffix')}
 	</p>
 
 	<div class="flex items-center gap-4">
@@ -60,7 +63,9 @@
 		>
 			<Switch.HiddenInput />
 			<Switch.Control><Switch.Thumb /></Switch.Control>
-			<Switch.Label>{status.ap_enabled ? 'Enabled' : 'Disabled'}</Switch.Label>
+			<Switch.Label
+				>{status.ap_enabled ? t('common.enabled') : t('common.disabled')}</Switch.Label
+			>
 		</Switch>
 	</div>
 
@@ -73,7 +78,7 @@
 	>
 		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 			<label class="label">
-				<span class="label-text">Hotspot name (SSID)</span>
+				<span class="label-text">{t('admin.network.hotspotName')}</span>
 				<input
 					class="input"
 					type="text"
@@ -86,9 +91,9 @@
 				bind:value={apPassword}
 				bind:isSet={apPasswordSet}
 				wasSet={status.ap_has_password}
-				label="Hotspot password"
-				placeholder="No password (open hotspot)"
-				warningText="Hotspot will become open (no password) on save."
+				label={t('admin.network.hotspotPassword')}
+				placeholder={t('admin.network.noPasswordOpen')}
+				warningText={t('admin.network.hotspotOpenWarning')}
 				clearTestid="ap-password-clear"
 			/>
 		</div>
@@ -98,7 +103,7 @@
 			data-testid="ap-save"
 			disabled={apToggleBusy || !apSSIDInput}
 		>
-			Save AP settings
+			{t('admin.network.saveAp')}
 		</button>
 	</form>
 </div>

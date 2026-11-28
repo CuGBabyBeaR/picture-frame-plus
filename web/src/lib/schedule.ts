@@ -1,4 +1,5 @@
 import type { NextChangeDto } from '#lib/api/types.gen.js';
+import { t } from '#lib/i18n/index.js';
 
 export function formatClock(hhmm: string, locale: string): string {
 	const [h, m] = hhmm.split(':').map(Number);
@@ -13,7 +14,7 @@ export function formatClock(hhmm: string, locale: string): string {
 }
 
 export function scheduleError(off: string, on: string): string | null {
-	return off && off === on ? "Off and on times can't be the same." : null;
+	return off && off === on ? t('schedule.errorSameTime') : null;
 }
 
 export function scheduleSummary(off: string, on: string, locale: string): string {
@@ -21,18 +22,18 @@ export function scheduleSummary(off: string, on: string, locale: string): string
 	const onAt = on && formatClock(on, locale);
 	if (offAt && onAt) {
 		return off > on
-			? `Off every night from ${offAt} to ${onAt}.`
-			: `Off every day from ${offAt} to ${onAt}.`;
+			? t('schedule.summaryNight', { off: offAt, on: onAt })
+			: t('schedule.summaryDay', { off: offAt, on: onAt });
 	}
-	if (offAt) return `Turns off every day at ${offAt} and stays off until you turn it back on.`;
-	if (onAt) return `Turns on every day at ${onAt}.`;
-	return 'No schedule. Set a time to turn the screen off or on every day.';
+	if (offAt) return t('schedule.summaryOffOnly', { off: offAt });
+	if (onAt) return t('schedule.summaryOnOnly', { on: onAt });
+	return t('schedule.summaryNone');
 }
 
 // `at` carries the frame's UTC offset, so "tomorrow" holds in any browser time zone.
 export function nextChangeTime(next: NextChangeDto, locale: string, now: number): string {
 	const clock = formatClock(next.time, locale);
-	return frameDate(next.at, now) === next.at.slice(0, 10) ? clock : `${clock} tomorrow`;
+	return frameDate(next.at, now) === next.at.slice(0, 10) ? clock : t('schedule.tomorrow', { time: clock });
 }
 
 function frameDate(at: string, now: number): string {

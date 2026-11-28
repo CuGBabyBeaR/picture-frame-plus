@@ -61,7 +61,10 @@ func (TouchPayload) busPayload() {}
 
 // KioskPayload carries the kiosk overlay's render inputs.
 type KioskPayload struct {
-	Version       string      `json:"version"` // running build; the kiosk reloads when it changes (post-update)
+	Version string `json:"version"` // running build; the kiosk reloads when it changes (post-update)
+	// Language is the UI language setting ("auto" or a translated BCP-47 tag);
+	// the kiosk resolves it against its dictionaries, independent of Locale.
+	Language      string      `json:"language"`
 	Locale        string      `json:"locale"`
 	HideClockDate bool        `json:"hide_clock_date"`
 	Timezone      string      `json:"timezone"`

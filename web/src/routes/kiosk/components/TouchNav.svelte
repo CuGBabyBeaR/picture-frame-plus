@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getSSEContext } from '#lib/sse.svelte.js';
+	import { t } from '#lib/i18n/index.js';
 	import { nextSlide, prevSlide, tapAction, wakeScreen, type TapZone } from '#lib/slideNav.js';
 
 	// Read per tap: Fader.busy isn't reactive, so a boolean prop would stay false.
@@ -26,14 +27,14 @@
 	<button
 		type="button"
 		class="flex-1 cursor-default outline-none"
-		aria-label="Previous photo"
+		aria-label={t('kiosk.prevPhoto')}
 		data-testid="kiosk-tap-prev"
 		onclick={() => tap('left')}
 	></button>
 	<button
 		type="button"
 		class="flex-1 cursor-default outline-none"
-		aria-label="Next photo"
+		aria-label={t('kiosk.nextPhoto')}
 		data-testid="kiosk-tap-next"
 		onclick={() => tap('right')}
 	></button>

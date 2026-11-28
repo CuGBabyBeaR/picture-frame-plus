@@ -2,6 +2,7 @@
 	import type { SensorDto, MockReadingDto, ConfigMetaBody } from '#lib/api/types.gen.js';
 	import { PlusIcon, XIcon } from '@lucide/svelte';
 	import { DURATIONS } from '#lib/duration.js';
+	import { t } from '#lib/i18n/index.js';
 	import DurationSlider from './DurationSlider.svelte';
 
 	let {
@@ -34,15 +35,15 @@
 
 <div class="space-y-2">
 	<div class="flex items-center justify-between">
-		<span class="label-text font-medium">Readings</span>
+		<span class="label-text font-medium">{t('admin.settings.mock.readings')}</span>
 		<button type="button" class="btn btn-sm preset-tonal-primary" onclick={addReading}>
-			<PlusIcon size={14} /> Add
+			<PlusIcon size={14} /> {t('common.add')}
 		</button>
 	</div>
 	{#each draft.mock_readings ?? [] as reading, i (i)}
 		<div class="grid grid-cols-[1fr_auto_auto_auto] items-end gap-2">
 			<label class="label">
-				<span class="label-text text-xs">Kind</span>
+				<span class="label-text text-xs">{t('admin.settings.mock.kind')}</span>
 				<select
 					class="select select-sm"
 					value={reading.kind}
@@ -55,7 +56,7 @@
 				</select>
 			</label>
 			<label class="label">
-				<span class="label-text text-xs">Value</span>
+				<span class="label-text text-xs">{t('admin.settings.mock.value')}</span>
 				<input
 					class="input input-sm w-20"
 					type="number"
@@ -65,7 +66,7 @@
 				/>
 			</label>
 			<label class="label">
-				<span class="label-text text-xs">Delta</span>
+				<span class="label-text text-xs">{t('admin.settings.mock.delta')}</span>
 				<input
 					class="input input-sm w-20"
 					type="number"
@@ -85,7 +86,7 @@
 	{/each}
 </div>
 <DurationSlider
-	label="Poll interval"
+	label={t('admin.settings.mock.pollInterval')}
 	scale={DURATIONS.sensorPoll}
 	testid="mock-poll"
 	bind:value={draft.poll_interval}

@@ -1,4 +1,5 @@
 // Helpers for the config API's Go duration strings and DurationSlider's scales.
+import { t, type MessageKey } from '#lib/i18n/index.js';
 
 const UNIT_SECONDS: Record<string, number> = {
 	ns: 1e-9,
@@ -20,24 +21,24 @@ export function toSeconds(d: string): number {
 	return total;
 }
 
-const FORMAT_UNITS: { secs: number; label: string }[] = [
-	{ secs: 86400, label: 'day' },
-	{ secs: 3600, label: 'hr' },
-	{ secs: 60, label: 'min' },
-	{ secs: 1, label: 'sec' }
+const FORMAT_UNITS: { secs: number; label: MessageKey }[] = [
+	{ secs: 86400, label: 'duration.day' },
+	{ secs: 3600, label: 'duration.hr' },
+	{ secs: 60, label: 'duration.min' },
+	{ secs: 1, label: 'duration.sec' }
 ];
 
 // formatDuration renders a duration for humans, e.g. "2 min", "1 hr 30 min".
 // A zero/blank duration renders as zeroLabel (e.g. "Never" for idle-blank).
-export function formatDuration(d: string, zeroLabel = 'Off'): string {
+export function formatDuration(d: string, zeroLabel?: string): string {
 	let remaining = Math.round(toSeconds(d));
-	if (remaining <= 0) return zeroLabel;
+	if (remaining <= 0) return zeroLabel ?? t('common.off');
 
 	const parts: string[] = [];
 	for (const { secs, label } of FORMAT_UNITS) {
 		const n = Math.floor(remaining / secs);
 		if (n > 0) {
-			parts.push(`${n} ${label}`);
+			parts.push(`${n} ${t(label)}`);
 			remaining -= n * secs;
 		}
 	}
@@ -89,17 +90,22 @@ export function checkDurationParts(
 	scale: DurationScale
 ): { value: string } | { error: string } {
 	const trimmed = amount.trim();
-	if (!/^\d+$/.test(trimmed)) return { error: 'Enter a whole number.' };
+	if (!/^\d+$/.test(trimmed)) return { error: t('duration.wholeNumber') };
 	const seconds = Number(trimmed) * SECONDS_PER[unit];
 	if (seconds === 0 && scale.stops.includes('')) return { value: '' };
-	if (seconds < toSeconds(scale.min)) return { error: `Minimum is ${formatDuration(scale.min)}.` };
-	if (seconds > toSeconds(scale.max)) return { error: `Maximum is ${formatDuration(scale.max)}.` };
+	if (seconds < toSeconds(scale.min))
+		return { error: t('duration.minimum', { value: formatDuration(scale.min) }) };
+	if (seconds > toSeconds(scale.max))
+		return { error: t('duration.maximum', { value: formatDuration(scale.max) }) };
 	return { value: toGoDuration(seconds) };
 }
 
-export function durationHint(scale: DurationScale, zeroLabel: string): string {
-	const range = `${formatDuration(scale.min)} to ${formatDuration(scale.max)}`;
-	return scale.stops.includes('') ? `${range}, or 0 for ${zeroLabel}` : range;
+export function durationHint(scale: DurationScale, zeroLabel?: string): string {
+	const range = t('duration.range', {
+		min: formatDuration(scale.min),
+		max: formatDuration(scale.max)
+	});
+	return scale.stops.includes('') ? t('duration.orZero', { range, zero: zeroLabel ?? t('common.off') }) : range;
 }
 
 // Deduped by duration so a saved "2m0s" doesn't become a twin of the "2m" stop.

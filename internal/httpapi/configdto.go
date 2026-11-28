@@ -24,6 +24,7 @@ import (
 type ConfigDTO struct {
 	LogLevel         string       `json:"log_level" enum:"debug,info,warn,error" doc:"Logging verbosity; applied live"`
 	BluetoothAdapter string       `json:"bluetooth_adapter" doc:"HCI device ID, e.g. hci0"`
+	UI               UIDTO        `json:"ui"`
 	Display          DisplayDTO   `json:"display"`
 	Slideshow        SlideshowDTO `json:"slideshow"`
 	Library          LibraryDTO   `json:"library"`
@@ -59,9 +60,16 @@ type ConfigMetaBody struct {
 	Kinds        []string `json:"kinds"`
 	Units        []string `json:"units"`
 	Backends     []string `json:"backends"`
+	Languages    []string `json:"languages" doc:"UI languages with a shipped dictionary, plus \"auto\""`
 	SensorTypes  []string `json:"sensor_types"`
 	AddressTypes []string `json:"address_types"`
 	LogLevels    []string `json:"log_levels"`
+}
+
+// UIDTO maps config.UIConfig. Separate from DisplayDTO.Locale: this one picks
+// the interface language, that one only formats the kiosk clock.
+type UIDTO struct {
+	Language string `json:"language" enum:"auto,en,zh-CN" doc:"UI language; \"auto\" follows the browser"`
 }
 
 // DisplayDTO maps config.DisplayConfig.
@@ -196,6 +204,7 @@ func toDTO(cfg config.Config) ConfigDTO {
 	return ConfigDTO{
 		LogLevel:         logLevelOrDefault(cfg.LogLevel),
 		BluetoothAdapter: cfg.BluetoothAdapter,
+		UI:               UIDTO{Language: cfg.UI.Language},
 		Display: DisplayDTO{
 			BlankAfter:    durString(cfg.Display.BlankAfter.Duration),
 			Backend:       cfg.Display.Backend,
@@ -285,6 +294,7 @@ func applyDTO(dto ConfigDTO, current config.Config) (config.Config, error) {
 	out := current // copy: preserves Addr, WiFi, and other unexposed fields
 	out.LogLevel = dto.LogLevel
 	out.BluetoothAdapter = dto.BluetoothAdapter
+	out.UI.Language = dto.UI.Language
 
 	if err := applyDisplayDTO(&out.Display, dto.Display); err != nil {
 		return config.Config{}, err
@@ -498,6 +508,7 @@ func parseDurationOr(s, field string, fallback config.Duration) (config.Duration
 func KioskEventPayload(cfg config.Config, weatherActive bool) state.KioskPayload {
 	return state.KioskPayload{
 		Version:       version.Version,
+		Language:      cfg.UI.Language,
 		Locale:        cfg.Display.Locale,
 		HideClockDate: cfg.Display.HideClockDate,
 		Timezone:      cfg.Display.Timezone,

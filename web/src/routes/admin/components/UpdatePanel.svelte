@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { DownloadIcon, RotateCcwIcon, ExternalLinkIcon } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/ConfirmDialog.svelte';
+	import { t } from '#lib/i18n/index.js';
 	import {
 		applyUpdate,
 		followUpdate,
@@ -37,13 +38,14 @@
 		!available && (status?.last_result?.startsWith('rolled back') ?? false)
 	);
 
-	const phaseLabel: Record<UpdatePhase, string> = {
-		idle: 'Updating…',
-		checking: 'Checking…',
-		downloading: 'Downloading…',
-		verifying: 'Verifying…',
-		applying: 'Applying…'
-	};
+	// Resolved on render so a language switch relabels the busy button.
+	function phaseLabel(p: UpdatePhase): string {
+		if (p === 'checking') return t('admin.update.phaseChecking');
+		if (p === 'downloading') return t('admin.update.phaseDownloading');
+		if (p === 'verifying') return t('admin.update.phaseVerifying');
+		if (p === 'applying') return t('admin.update.phaseApplying');
+		return t('admin.update.phaseUpdating');
+	}
 
 	async function handleApply() {
 		confirmOpen = false;
@@ -64,9 +66,9 @@
 			<DownloadIcon class="size-6 {applying ? 'animate-pulse' : ''}" />
 		</div>
 		<div class="min-w-0 flex-1">
-			<p class="font-semibold" data-testid="update-panel-headline">Update available</p>
+			<p class="font-semibold" data-testid="update-panel-headline">{t('admin.update.available')}</p>
 			<p class="text-surface-600-300 text-sm">
-				Version <span class="font-medium">{status?.latest}</span> is ready to install.
+				{t('admin.update.readyInstall', { version: status?.latest ?? '' })}
 				{#if status?.notes_url}
 					<a
 						href={status.notes_url}
@@ -75,13 +77,13 @@
 						class="text-primary-500 ml-1 inline-flex items-center gap-1 hover:underline"
 						data-testid="update-notes"
 					>
-						Release notes<ExternalLinkIcon class="size-3.5" />
+						{t('admin.update.releaseNotes')}<ExternalLinkIcon class="size-3.5" />
 					</a>
 				{/if}
 			</p>
 			{#if lastFailed && !applying}
 				<p class="text-warning-600-400 mt-1 text-xs" data-testid="update-retry-note">
-					The last attempt didn't complete. You can try again.
+					{t('admin.update.lastAttemptFailed')}
 				</p>
 			{/if}
 		</div>
@@ -91,7 +93,7 @@
 			onclick={() => (confirmOpen = true)}
 			disabled={applying}
 		>
-			{applying ? phaseLabel[phase] : 'Update now'}
+			{applying ? phaseLabel(phase) : t('admin.update.updateNow')}
 		</button>
 	</div>
 {:else if rolledBack}
@@ -105,11 +107,10 @@
 			<RotateCcwIcon class="size-6" />
 		</div>
 		<div class="min-w-0">
-			<p class="font-semibold">Last update was rolled back</p>
+			<p class="font-semibold">{t('admin.update.rolledBack')}</p>
 			<p class="text-surface-600-300 text-sm">
-				A newer build didn't start, so the frame safely returned to <span class="font-medium">
-					{status?.current}
-				</span>.
+				{t('admin.update.rolledBackBodyPrefix')}
+				<span class="font-medium">{status?.current}</span>{t('admin.update.rolledBackBodySuffix')}
 			</p>
 		</div>
 	</div>
@@ -117,8 +118,8 @@
 
 <ConfirmDialog
 	open={confirmOpen}
-	title="Install {status?.latest}?"
-	confirmLabel="Update now"
+	title={t('admin.update.installTitle', { version: status?.latest ?? '' })}
+	confirmLabel={t('admin.update.updateNow')}
 	confirmClass="preset-filled-primary-500"
 	busy={applying}
 	dialogTestid="update-confirm"
@@ -126,6 +127,5 @@
 	onconfirm={handleApply}
 	onclose={() => (confirmOpen = false)}
 >
-	The frame will download and verify the update, then restart into the new version. It will be
-	unreachable for a few seconds. If the new version doesn't start, it rolls back automatically.
+	{t('admin.update.installBody')}
 </ConfirmDialog>

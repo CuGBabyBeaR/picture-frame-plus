@@ -23,6 +23,7 @@
 	import { screenReason, setScreen } from '#lib/screen.js';
 	import { networkTile } from '#lib/wifi.js';
 	import { getSSEContext } from '#lib/sse.svelte.js';
+	import { t, tp } from '#lib/i18n/index.js';
 	import NowPlaying from './components/NowPlaying.svelte';
 	import StatTile from './components/StatTile.svelte';
 	import SensorReadings from './components/SensorReadings.svelte';
@@ -73,8 +74,11 @@
 
 	const weather = $derived.by(() => {
 		const w = sse.weather;
-		if (!w) return { value: 'No data' };
-		return { value: `${w.temp.toFixed(1)} °C`, sub: `${w.humidity.toFixed(0)}% humidity` };
+		if (!w) return { value: t('admin.dashboard.noData') };
+		return {
+			value: `${w.temp.toFixed(1)} °C`,
+			sub: t('admin.dashboard.humidity', { value: w.humidity.toFixed(0) })
+		};
 	});
 
 	const sensorCount = $derived(Object.keys(sse.sensors).length);
@@ -82,13 +86,13 @@
 		Object.values(sse.sensors).filter((s) => isSensorStale(s.timestamp)).length
 	);
 	function sensorSub(count: number, stale: number): string {
-		if (count === 0) return 'none yet';
-		if (stale > 0) return `${stale} stale`;
-		return 'all fresh';
+		if (count === 0) return t('admin.dashboard.sensorsNone');
+		if (stale > 0) return tp('admin.dashboard.sensorsStale', stale, { count: stale });
+		return t('admin.dashboard.sensorsFresh');
 	}
 
 	const libraryValue = $derived(
-		data.config?.library.backend === 'immich' ? 'Immich' : 'Local photos'
+		data.config?.library.backend === 'immich' ? 'Immich' : t('admin.dashboard.libraryLocal')
 	);
 	// Flag a failing remote sync on the dashboard.
 	const librarySyncIssue = $derived(Boolean(data.library?.sync?.last_error));
@@ -105,7 +109,7 @@
 	);
 	function powerLabel(undervoltage: boolean | undefined): string {
 		if (undervoltage === undefined) return '—';
-		return undervoltage ? 'Undervoltage' : 'OK';
+		return undervoltage ? t('admin.dashboard.undervoltage') : t('common.ok');
 	}
 	const power = $derived(powerLabel(data.system?.undervoltage));
 </script>
@@ -128,8 +132,8 @@
 	/>
 
 	<header class="space-y-1">
-		<h1 class="h2" data-testid="dashboard-heading">Dashboard</h1>
-		<p class="text-surface-500-400 text-sm">A glance at what your frame is doing right now.</p>
+		<h1 class="h2" data-testid="dashboard-heading">{t('admin.dashboard.title')}</h1>
+		<p class="text-surface-500-400 text-sm">{t('admin.dashboard.subtitle')}</p>
 	</header>
 
 	<!-- Surfaces itself only when an update is available or was just rolled back -->
@@ -156,14 +160,14 @@
 					data-testid="tile-network"
 				/>
 				<StatTile
-					label="Weather"
+					label={t('admin.dashboard.weather')}
 					value={weather.value}
 					sub={weather.sub}
 					Icon={CloudSunIcon}
 					data-testid="tile-weather"
 				/>
 				<StatTile
-					label="Sensors"
+					label={t('admin.dashboard.sensors')}
 					value={String(sensorCount)}
 					sub={sensorSub(sensorCount, staleCount)}
 					Icon={RadioIcon}
@@ -171,9 +175,9 @@
 					data-testid="tile-sensors"
 				/>
 				<StatTile
-					label="Library"
+					label={t('admin.dashboard.library')}
 					value={libraryValue}
-					sub={librarySyncIssue ? 'Sync issue' : undefined}
+					sub={librarySyncIssue ? t('admin.dashboard.syncIssue') : undefined}
 					Icon={librarySyncIssue ? CloudAlertIcon : ImagesIcon}
 					tone={librarySyncIssue ? 'warning' : 'primary'}
 					href={resolve('admin/images')}
@@ -185,7 +189,9 @@
 				class="card bg-surface-100-900 reveal order-1 flex flex-1 flex-col p-6 delay-150 md:order-2"
 			>
 				{#if data.screen === null && sse.screen === null}
-					<p class="text-error-500">Could not load screen state: {data.screenError}</p>
+					<p class="text-error-500">
+						{t('admin.dashboard.screenLoadFailed', { error: data.screenError })}
+					</p>
 				{:else}
 					<div class="flex flex-1 items-center justify-between gap-4">
 						<div class="flex items-center gap-3">
@@ -194,7 +200,9 @@
 							/>
 							<div>
 								<p class="font-medium" data-testid="screen-status">
-									Screen {screenLiveOn ? 'on' : 'off'}
+									{screenLiveOn
+										? t('admin.dashboard.screenOn')
+										: t('admin.dashboard.screenOff')}
 								</p>
 								<p class="text-surface-500-400 text-sm" data-testid="screen-reason">
 									{screenReason(screenAuto, screenLiveOn, nextChange, locale, now)}
@@ -209,7 +217,9 @@
 						>
 							<Switch.HiddenInput />
 							<Switch.Control><Switch.Thumb /></Switch.Control>
-							<Switch.Label>{screenAuto ? 'Auto' : 'Off'}</Switch.Label>
+							<Switch.Label
+								>{screenAuto ? t('common.auto') : t('common.off')}</Switch.Label
+							>
 						</Switch>
 					</div>
 				{/if}
@@ -221,14 +231,16 @@
 		<div class="flex items-center justify-between gap-2">
 			<div class="flex items-center gap-2">
 				<RadioIcon class="text-primary-500 size-5" />
-				<h2 class="h4">Sensor readings</h2>
+				<h2 class="h4">{t('admin.dashboard.sensorReadings')}</h2>
 			</div>
 			{#if staleCount > 0}
-				<span class="badge preset-tonal-error text-xs">{staleCount} stale</span>
+				<span class="badge preset-tonal-error text-xs">
+					{tp('admin.dashboard.sensorsStale', staleCount, { count: staleCount })}
+				</span>
 			{/if}
 		</div>
 		{#if sensorCount === 0}
-			<p class="text-surface-500-400">No readings yet. They appear here as sensors report.</p>
+			<p class="text-surface-500-400">{t('admin.dashboard.sensorsEmpty')}</p>
 		{:else}
 			<SensorReadings sensors={sse.sensors} {now} />
 		{/if}
@@ -238,7 +250,7 @@
 		<div class="flex items-center justify-between gap-2">
 			<div class="flex items-center gap-2">
 				<ServerIcon class="text-primary-500 size-5" />
-				<h2 class="h4">System</h2>
+				<h2 class="h4">{t('admin.dashboard.system')}</h2>
 			</div>
 			<div class="flex flex-wrap items-center justify-end gap-2">
 				<button
@@ -247,7 +259,7 @@
 					onclick={() => (showRestartDialog = true)}
 				>
 					<RotateCcwIcon class="text-error-500 size-4" />
-					Restart
+					{t('common.restart')}
 				</button>
 				{#if canReboot}
 					<button
@@ -256,7 +268,7 @@
 						onclick={() => (powerAction = 'reboot')}
 					>
 						<RotateCwIcon class="text-error-500 size-4" />
-						Reboot
+						{t('common.reboot')}
 					</button>
 				{/if}
 				{#if canPowerOff}
@@ -266,7 +278,7 @@
 						onclick={() => (powerAction = 'shutdown')}
 					>
 						<PowerIcon class="text-error-500 size-4" />
-						Shut down
+						{t('common.shutdown')}
 					</button>
 				{/if}
 			</div>
@@ -274,11 +286,11 @@
 
 		<dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
 			<div>
-				<dt class="text-surface-500-400 text-xs">Version</dt>
+				<dt class="text-surface-500-400 text-xs">{t('admin.dashboard.version')}</dt>
 				<dd>
 					<button
 						type="button"
-						title="About this frame"
+						title={t('admin.dashboard.about')}
 						class="group hover:text-primary-500 inline-flex max-w-full items-center gap-1 font-medium"
 						onclick={() => (showAbout = true)}
 						data-testid="dashboard-version"
@@ -289,39 +301,39 @@
 				</dd>
 			</div>
 			<div>
-				<dt class="text-surface-500-400 text-xs">Uptime</dt>
+				<dt class="text-surface-500-400 text-xs">{t('admin.dashboard.uptime')}</dt>
 				<dd class="truncate font-medium" data-testid="system-uptime">{uptime}</dd>
 			</div>
 			<div>
-				<dt class="text-surface-500-400 text-xs">Hostname</dt>
+				<dt class="text-surface-500-400 text-xs">{t('admin.dashboard.hostname')}</dt>
 				<dd class="truncate font-medium" data-testid="system-hostname">
 					{data.system?.hostname || '—'}
 				</dd>
 			</div>
 			<div>
-				<dt class="text-surface-500-400 text-xs">IP address</dt>
+				<dt class="text-surface-500-400 text-xs">{t('admin.dashboard.ipAddress')}</dt>
 				<dd class="truncate font-medium">{data.system?.ip || '—'}</dd>
 			</div>
 			<div>
-				<dt class="text-surface-500-400 text-xs">CPU temp</dt>
+				<dt class="text-surface-500-400 text-xs">{t('admin.dashboard.cpuTemp')}</dt>
 				<dd class="truncate font-medium" data-testid="system-cpu-temp">{cpuTemp}</dd>
 			</div>
 			<div>
-				<dt class="text-surface-500-400 text-xs">Memory</dt>
+				<dt class="text-surface-500-400 text-xs">{t('admin.dashboard.memory')}</dt>
 				<dd class="truncate font-medium" data-testid="system-memory">{memory}</dd>
 			</div>
 			<div>
-				<dt class="text-surface-500-400 text-xs">System uptime</dt>
+				<dt class="text-surface-500-400 text-xs">{t('admin.dashboard.systemUptime')}</dt>
 				<dd class="truncate font-medium" data-testid="system-uptime-system">{systemUptime}</dd>
 			</div>
 			<div>
-				<dt class="text-surface-500-400 text-xs">Power</dt>
+				<dt class="text-surface-500-400 text-xs">{t('admin.dashboard.power')}</dt>
 				<dd class="truncate font-medium" data-testid="system-undervoltage">{power}</dd>
 			</div>
 		</dl>
 
 		{#if restartPending}
-			<p class="text-warning-600-400 text-sm">Restarting applies your pending settings changes.</p>
+			<p class="text-warning-600-400 text-sm">{t('admin.dashboard.restartPending')}</p>
 		{/if}
 	</div>
 </div>

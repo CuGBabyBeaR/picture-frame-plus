@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { Combobox, Portal, useListCollection } from '@skeletonlabs/skeleton-svelte';
 	import { CheckIcon, ChevronDownIcon } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.js';
 
 	let {
 		value = $bindable(),
 		options,
-		placeholder = 'Select or type a device'
+		placeholder
 	}: { value: string; options: string[]; placeholder?: string } = $props();
+
+	const hint = $derived(placeholder ?? t('common.selectOrTypeDevice'));
 
 	// Detected devices plus the configured value, so a device that isn't currently
 	// present (unplugged, or set before this hardware was attached) is never dropped.
@@ -35,7 +38,7 @@
 
 <Combobox
 	{collection}
-	{placeholder}
+	placeholder={hint}
 	value={value ? [value] : []}
 	inputValue={open ? typed : value}
 	onInputValueChange={(e) => (typed = e.inputValue)}
@@ -53,7 +56,7 @@
 >
 	<Combobox.Control>
 		<Combobox.Input />
-		<Combobox.Trigger aria-label="Show devices">
+		<Combobox.Trigger aria-label={t('admin.settings.device.show')}>
 			<ChevronDownIcon size={18} />
 		</Combobox.Trigger>
 	</Combobox.Control>

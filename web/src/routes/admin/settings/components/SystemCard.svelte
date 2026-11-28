@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ConfigDto } from '#lib/api/types.gen.js';
+	import { t } from '#lib/i18n/index.js';
 	import Field from './Field.svelte';
 
 	let {
@@ -14,8 +15,8 @@
 </script>
 
 <Field
-	label="Log level"
-	help="Verbosity of the frame's logs. Applies immediately, no restart needed."
+	label={t('admin.settings.system.logLevel')}
+	help={t('admin.settings.system.logLevelHelp')}
 	changed={logLevel !== savedLogLevel}
 	onrevert={() => (logLevel = savedLogLevel)}
 >

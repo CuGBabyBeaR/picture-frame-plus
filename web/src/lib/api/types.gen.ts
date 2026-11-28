@@ -62,6 +62,7 @@ export type ConfigDto = {
     mqtt: MqttDto;
     sensors: Array<SensorDto> | null;
     slideshow: SlideshowDto;
+    ui: Uidto;
     updater: UpdaterDto;
     weather: WeatherDto;
 };
@@ -78,6 +79,10 @@ export type ConfigMetaBody = {
      */
     decoders: Array<string> | null;
     kinds: Array<string> | null;
+    /**
+     * UI languages with a shipped dictionary, plus "auto"
+     */
+    languages: Array<string> | null;
     log_levels: Array<string> | null;
     sensor_types: Array<string> | null;
     units: Array<string> | null;
@@ -102,6 +107,7 @@ export type ConfigResponseBody = {
     restart_pending: boolean;
     sensors: Array<SensorDto> | null;
     slideshow: SlideshowDto;
+    ui: Uidto;
     updater: UpdaterDto;
     weather: WeatherDto;
 };
@@ -251,6 +257,7 @@ export type KioskLabelsDto = {
 export type KioskPayload = {
     hide_clock_date: boolean;
     labels: KioskLabels;
+    language: string;
     locale: string;
     sensors: Array<string> | null;
     timezone: string;
@@ -556,6 +563,13 @@ export type TouchPayload = {
     at: string;
 };
 
+export type Uidto = {
+    /**
+     * UI language; "auto" follows the browser
+     */
+    language: 'auto' | 'en' | 'zh-CN';
+};
+
 export type UpdateStatusResponse = {
     /**
      * A URL to the JSON Schema for this object.
@@ -724,6 +738,7 @@ export type ConfigDtoWritable = {
     mqtt: MqttDto;
     sensors: Array<SensorDto> | null;
     slideshow: SlideshowDto;
+    ui: Uidto;
     updater: UpdaterDto;
     weather: WeatherDto;
 };
@@ -736,6 +751,10 @@ export type ConfigMetaBodyWritable = {
      */
     decoders: Array<string> | null;
     kinds: Array<string> | null;
+    /**
+     * UI languages with a shipped dictionary, plus "auto"
+     */
+    languages: Array<string> | null;
     log_levels: Array<string> | null;
     sensor_types: Array<string> | null;
     units: Array<string> | null;
@@ -756,6 +775,7 @@ export type ConfigResponseBodyWritable = {
     restart_pending: boolean;
     sensors: Array<SensorDto> | null;
     slideshow: SlideshowDto;
+    ui: Uidto;
     updater: UpdaterDto;
     weather: WeatherDto;
 };

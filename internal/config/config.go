@@ -23,6 +23,28 @@ type AuthConfig struct {
 	PasswordHash string `toml:"password_hash"`
 }
 
+// Known UI languages. LanguageAuto follows the browser; the explicit tags pin the
+// UI to that language regardless of the browser.
+const (
+	LanguageAuto = "auto"
+	LanguageEn   = "en"
+	LanguageZhCN = "zh-CN"
+)
+
+// Languages lists the UI languages the frontend ships dictionaries for, in
+// dropdown order. Keep in sync with web/src/lib/i18n (DICTIONARIES).
+func Languages() []string {
+	return []string{LanguageAuto, LanguageEn, LanguageZhCN}
+}
+
+// UIConfig holds presentation preferences of the admin/kiosk UI. It is separate
+// from DisplayConfig.Locale, which only formats the kiosk clock and date: a frame
+// can run a Chinese UI while showing English date wording, and vice versa.
+type UIConfig struct {
+	// Language is LanguageAuto (default) or one of the translated tags.
+	Language string `toml:"language"`
+}
+
 // Config holds all runtime configuration for the application.
 type Config struct {
 	Addr             string          `toml:"addr"`
@@ -36,6 +58,7 @@ type Config struct {
 	Mqtt             MqttConfig      `toml:"mqtt"`
 	WiFi             WiFiConfig      `toml:"wifi"`
 	Auth             AuthConfig      `toml:"auth"`
+	UI               UIConfig        `toml:"ui"`
 	Updater          UpdaterConfig   `toml:"updater"`
 }
 
@@ -199,6 +222,7 @@ type CharacteristicConfig struct {
 	Decoder string `toml:"decoder"` // decoder registry name
 }
 
+// WeatherConfig holds the OpenWeatherMap credentials and polling timings.
 type WeatherConfig struct {
 	APIKey       string   `toml:"api_key"`
 	Lat          float64  `toml:"lat"`
@@ -236,6 +260,7 @@ func defaults() Config {
 			Output:     "HDMI-A-1",
 			Locale:     "en-US",
 		},
+		UI: UIConfig{Language: LanguageAuto},
 		Slideshow: SlideshowConfig{
 			Interval:      Duration{120 * time.Second},
 			ImagesDir:     "images",
@@ -298,6 +323,7 @@ func (c *Config) Normalize() {
 		}
 	}
 	for _, s := range []*string{
+		&c.UI.Language,
 		&c.Library.Immich.ShareURL,
 		&c.Mqtt.Broker,
 		&c.Mqtt.Username,
@@ -307,6 +333,9 @@ func (c *Config) Normalize() {
 		&c.Mqtt.Bridge.DiscoveryPrefix,
 	} {
 		*s = strings.TrimSpace(*s)
+	}
+	if c.UI.Language == "" {
+		c.UI.Language = LanguageAuto
 	}
 }
 

@@ -7,6 +7,16 @@ addr = ":80"
 # adapters. Default: "hci0" (built-in on most Pi models).
 # bluetooth_adapter = "hci0"
 
+# UI
+
+# Interface language for the admin page and the kiosk overlay:
+#   "auto"  (default) follow the browser, falling back to English
+#   "en"    English
+#   "zh-CN" Simplified Chinese
+# This is NOT the clock/date locale; see display.locale below for that.
+# [ui]
+# language = "auto"
+
 # Display
 
 [display]

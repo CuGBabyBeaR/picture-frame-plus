@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
 	import { RadioIcon } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.js';
 	import Field from './Field.svelte';
 	import BleFields from './BleFields.svelte';
 	import MqttSubscriberFields from './MqttSubscriberFields.svelte';
@@ -25,11 +26,13 @@
 
 	const isNew = $derived(sensor === null);
 
-	const TYPE_LABELS: Record<string, string> = {
-		ble: 'Bluetooth',
-		'mqtt-subscriber': 'MQTT',
-		mock: 'Mock'
-	};
+	// Resolved inside the template so a language switch updates the options.
+	function typeLabel(type: string): string {
+		if (type === 'ble') return t('admin.settings.sensors.typeBle');
+		if (type === 'mqtt-subscriber') return t('admin.settings.sensors.typeMqtt');
+		if (type === 'mock') return t('admin.settings.sensors.typeMock');
+		return type;
+	}
 
 	let draft = $state<SensorDto>(createEmpty());
 
@@ -61,7 +64,9 @@
 	const idConflict = $derived.by(() => {
 		if (!draft.id) return undefined;
 		const others = existing.filter((s) => s.id !== sensor?.id);
-		return others.some((s) => s.id === draft.id) ? `ID "${draft.id}" is already in use` : undefined;
+		return others.some((s) => s.id === draft.id)
+			? t('admin.settings.sensors.idInUse', { id: draft.id })
+			: undefined;
 	});
 
 	const roleKindConflict = $derived.by(() => {
@@ -71,7 +76,11 @@
 			if (!draft.role || other.role !== draft.role) continue;
 			for (const k of myKinds) {
 				if (collectKinds(other).includes(k))
-					return `Role "${draft.role}" already has a "${k}" reading from sensor "${other.id}"`;
+					return t('admin.settings.sensors.roleKindConflict', {
+						role: draft.role,
+						kind: k,
+						id: other.id
+					});
 			}
 		}
 		return null;
@@ -109,11 +118,17 @@
 			>
 				<Dialog.Title class="h4 flex items-center gap-2">
 					<RadioIcon class="text-primary-500 size-5" />
-					{isNew ? 'Add sensor' : 'Edit sensor'}
+					{isNew
+						? t('admin.settings.sensors.addTitle')
+						: t('admin.settings.sensors.editTitle')}
 				</Dialog.Title>
 				<form class="mt-5 space-y-5" onsubmit={handleSubmit}>
 					<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-						<Field label="ID" help="Unique name for this sensor." error={idConflict}>
+						<Field
+							label={t('admin.settings.sensorDialog.id')}
+							help={t('admin.settings.sensorDialog.idHelp')}
+							error={idConflict}
+						>
 							<input
 								class="input"
 								type="text"
@@ -123,7 +138,10 @@
 								data-testid="sensor-dialog-id"
 							/>
 						</Field>
-						<Field label="Role" help="Groups readings on the frame, e.g. inside or outside.">
+						<Field
+							label={t('admin.settings.sensorDialog.role')}
+							help={t('admin.settings.sensorDialog.roleHelp')}
+						>
 							<input
 								class="input"
 								type="text"
@@ -135,14 +153,17 @@
 						</Field>
 					</div>
 
-					<Field label="Type" help="Bluetooth (BLE), an MQTT topic, or a built-in mock source.">
+					<Field
+						label={t('admin.settings.sensorDialog.type')}
+						help={t('admin.settings.sensorDialog.typeHelp')}
+					>
 						<select
 							class="select"
 							value={draft.type}
 							onchange={(e) => (draft.type = toSensorType(e.currentTarget.value) ?? draft.type)}
 						>
-							{#each meta.sensor_types ?? [] as t (t)}
-								<option value={t}>{TYPE_LABELS[t] ?? t}</option>
+							{#each meta.sensor_types ?? [] as st (st)}
+								<option value={st}>{typeLabel(st)}</option>
 							{/each}
 						</select>
 					</Field>
@@ -169,7 +190,7 @@
 							onclick={onCancel}
 							data-testid="sensor-dialog-cancel"
 						>
-							Cancel
+							{t('common.cancel')}
 						</button>
 						<button
 							type="submit"
@@ -177,7 +198,7 @@
 							disabled={!canSave}
 							data-testid="sensor-dialog-save"
 						>
-							{isNew ? 'Add' : 'Save'}
+							{isNew ? t('common.add') : t('common.save')}
 						</button>
 					</div>
 				</form>

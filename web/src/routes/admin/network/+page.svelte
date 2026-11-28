@@ -4,6 +4,7 @@
 	import { loadWiFiStatus, scanNetworks, connectWiFi, forgetNetwork } from '#lib/wifi.js';
 	import type { WiFiState, WiFiNetwork } from '#lib/api/types.gen.js';
 	import { toaster } from '#lib/toaster.js';
+	import { t } from '#lib/i18n/index.js';
 	import ConnectBanner, { type ConnectBannerState } from './components/ConnectBanner.svelte';
 	import StatusCard from './components/StatusCard.svelte';
 	import NetworkList from './components/NetworkList.svelte';
@@ -101,7 +102,10 @@
 		try {
 			networks = await scanNetworks();
 		} catch {
-			toaster.error({ title: 'Scan failed', description: 'Could not retrieve network list.' });
+			toaster.error({
+				title: t('admin.network.scanFailed'),
+				description: t('admin.network.scanFailedBody')
+			});
 		} finally {
 			scanning = false;
 		}
@@ -127,7 +131,7 @@
 				ssid,
 				phase: 'error',
 				known,
-				message: 'Could not start the connection. Please try again.',
+				message: t('admin.network.connectStartFailed'),
 				startedAt: Date.now()
 			});
 			return;
@@ -150,12 +154,12 @@
 		const otherKnownInRange = networks.some((n) => n.known && n.ssid !== ssid);
 		const scannedNoOtherKnown = networks.length > 0 && !otherKnownInRange;
 		if (ap && scannedNoOtherKnown) {
-			return `The ${ap} hotspot will appear shortly. Connect to it to keep configuring.`;
+			return t('admin.network.forgetActiveAp', { ap });
 		}
 		if (ap) {
-			return `The frame will reconnect to another saved network if one is in range, otherwise the ${ap} hotspot will appear.`;
+			return t('admin.network.forgetActiveMaybe', { ap });
 		}
-		return 'The frame will reconnect to another saved network if one is in range, otherwise it stays unreachable until a known network returns.';
+		return t('admin.network.forgetActiveNoAp');
 	}
 
 	async function confirmForget() {
@@ -167,7 +171,7 @@
 			// Response usually never arrives (link drops); fire and set expectations.
 			void forgetNetwork(ssid);
 			toaster.info({
-				title: `Disconnecting from ${ssid}`,
+				title: t('admin.network.disconnecting', { ssid }),
 				description: forgetActiveOutcome(ssid)
 			});
 			return;
@@ -175,21 +179,21 @@
 
 		const ok = await forgetNetwork(ssid);
 		if (ok) {
-			toaster.success({ title: 'Network forgotten', description: ssid });
+			toaster.success({ title: t('admin.network.forgotten'), description: ssid });
 			networks = networks.map((n) => (n.ssid === ssid ? { ...n, known: false } : n));
 		} else {
-			toaster.error({ title: 'Forget failed', description: ssid });
+			toaster.error({ title: t('admin.network.forgetFailed'), description: ssid });
 		}
 	}
 </script>
 
 <div class="space-y-6">
-	<h1 class="h2">Network</h1>
+	<h1 class="h2">{t('admin.network.title')}</h1>
 
 	{#if status === null}
 		<div class="card bg-surface-100-900 p-6">
 			<p class="text-surface-500-400" data-testid="wifi-unavailable">
-				WiFi management not available in this environment.
+				{t('admin.network.unavailable')}
 			</p>
 		</div>
 	{:else}

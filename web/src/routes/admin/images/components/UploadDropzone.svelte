@@ -2,6 +2,7 @@
 	import { FileUpload } from '@skeletonlabs/skeleton-svelte';
 	import { CloudUploadIcon } from '@lucide/svelte';
 	import { toaster } from '#lib/toaster.js';
+	import { t } from '#lib/i18n/index.js';
 	import { rejectedFilesMessage, type RejectedFile } from '../uploadFeedback';
 
 	let { onFiles }: { onFiles: (files: File[]) => void } = $props();
@@ -29,11 +30,11 @@
 			<CloudUploadIcon class="size-5 sm:size-6" />
 		</div>
 		<p class="font-medium">
-			<span class="sm:hidden">Add photos</span>
-			<span class="hidden sm:inline">Drop photos here, or click to choose</span>
+			<span class="sm:hidden">{t('admin.images.addPhotos')}</span>
+			<span class="hidden sm:inline">{t('admin.images.dropHint')}</span>
 		</p>
 		<p class="text-surface-500-400 text-sm">
-			One photo opens the cropper. Several are added uncropped.
+			{t('admin.images.oneOrMany')}
 		</p>
 	</FileUpload.Dropzone>
 </FileUpload>

@@ -11,12 +11,15 @@
 	} from '@lucide/svelte';
 	import { Navigation, Toast } from '@skeletonlabs/skeleton-svelte';
 	import { page } from '$app/state';
+	// Side effect: registers the admin dictionary in this route chunk only.
+	import '#lib/i18n/admin.js';
 
 	import type { LayoutProps } from './$types';
 	import { SSESubscriber, setSSEContext } from '#lib/sse.svelte.js';
 	import { reloadOnBackendVersionChange } from '#lib/versionReload.svelte.js';
 	import { toaster } from '#lib/toaster.js';
 	import { logout } from '#lib/auth.js';
+	import { t } from '#lib/i18n/index.js';
 
 	const sse = new SSESubscriber();
 	setSSEContext(sse);
@@ -38,12 +41,13 @@
 		return href === '/admin' ? path === '/admin' : path === href || path.startsWith(href + '/');
 	}
 
-	const links = [
-		{ label: 'Dashboard', href: '/admin', icon: HouseIcon },
-		{ label: 'Images', href: '/admin/images', icon: ImagesIcon },
-		{ label: 'Network', href: '/admin/network', icon: NetworkIcon },
-		{ label: 'Settings', href: '/admin/settings', icon: SettingsIcon }
-	];
+	// `id` is the stable test id; `label` is translated, so tests must never key off it.
+	const links = $derived([
+		{ id: 'dashboard', label: t('admin.nav.dashboard'), href: '/admin', icon: HouseIcon },
+		{ id: 'images', label: t('admin.nav.images'), href: '/admin/images', icon: ImagesIcon },
+		{ id: 'network', label: t('admin.nav.network'), href: '/admin/network', icon: NetworkIcon },
+		{ id: 'settings', label: t('admin.nav.settings'), href: '/admin/settings', icon: SettingsIcon }
+	]);
 </script>
 
 <!-- Window is the scroll root (navs are fixed); main's padding clears them. -->
@@ -57,7 +61,7 @@
 			<Navigation.TriggerAnchor
 				href={link.href}
 				class={isActive(link.href) ? 'text-primary-500' : ''}
-				data-testid="nav-bottom-link-{link.label}"
+				data-testid="nav-bottom-link-{link.id}"
 			>
 				<Icon class="size-5" />
 				<Navigation.TriggerText>{link.label}</Navigation.TriggerText>
@@ -66,12 +70,12 @@
 		{#if data.auth?.required}
 			<Navigation.Trigger
 				onclick={doLogout}
-				title="Log out"
-				aria-label="Log out"
+				title={t('admin.nav.logout')}
+				aria-label={t('admin.nav.logout')}
 				data-testid="logout-bar"
 			>
 				<LogOutIcon class="size-5" />
-				<Navigation.TriggerText>Logout</Navigation.TriggerText>
+				<Navigation.TriggerText>{t('admin.nav.logout')}</Navigation.TriggerText>
 			</Navigation.Trigger>
 		{/if}
 	</Navigation.Menu>
@@ -82,7 +86,11 @@
 	data-testid="nav-rail"
 >
 	<Navigation.Header>
-		<Navigation.TriggerAnchor href="/admin" title="Admin" aria-label="Admin">
+		<Navigation.TriggerAnchor
+			href="/admin"
+			title={t('admin.nav.admin')}
+			aria-label={t('admin.nav.admin')}
+		>
 			<FrameIcon class="size-8" />
 		</Navigation.TriggerAnchor>
 	</Navigation.Header>
@@ -93,7 +101,7 @@
 				<Navigation.TriggerAnchor
 					href={link.href}
 					class={isActive(link.href) ? 'text-primary-500' : ''}
-					data-testid="nav-rail-link-{link.label}"
+					data-testid="nav-rail-link-{link.id}"
 				>
 					<Icon class="size-5" />
 					<Navigation.TriggerText>{link.label}</Navigation.TriggerText>
@@ -105,12 +113,12 @@
 		<Navigation.Footer>
 			<Navigation.Trigger
 				onclick={doLogout}
-				title="Log out"
-				aria-label="Log out"
+				title={t('admin.nav.logout')}
+				aria-label={t('admin.nav.logout')}
 				data-testid="logout-rail"
 			>
 				<LogOutIcon class="size-5" />
-				<Navigation.TriggerText>Logout</Navigation.TriggerText>
+				<Navigation.TriggerText>{t('admin.nav.logout')}</Navigation.TriggerText>
 			</Navigation.Trigger>
 		</Navigation.Footer>
 	{/if}

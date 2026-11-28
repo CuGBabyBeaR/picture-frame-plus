@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
+	import { t } from '#lib/i18n/index.js';
 	import PasswordInput from '#lib/PasswordInput.svelte';
 
 	let {
@@ -27,7 +28,7 @@
 				class="card bg-surface-100-900 w-full max-w-sm space-y-4 p-6"
 				data-testid="wifi-hidden-dialog"
 			>
-				<Dialog.Title class="h4">Join a hidden network</Dialog.Title>
+				<Dialog.Title class="h4">{t('admin.network.hiddenTitle')}</Dialog.Title>
 				<form
 					class="space-y-4"
 					onsubmit={(e) => {
@@ -36,26 +37,26 @@
 					}}
 				>
 					<label class="label">
-						<span class="label-text">Network name (SSID)</span>
+						<span class="label-text">{t('admin.network.ssid')}</span>
 						<input
 							class="input"
 							bind:value={ssid}
-							placeholder="Exact network name"
+							placeholder={t('admin.network.ssidPlaceholder')}
 							data-testid="wifi-hidden-ssid"
 							required
 						/>
 					</label>
 					<label class="label">
-						<span class="label-text">Password</span>
+						<span class="label-text">{t('admin.network.password')}</span>
 						<PasswordInput
 							bind:value={password}
-							placeholder="Leave empty for an open network"
+							placeholder={t('admin.network.openPlaceholder')}
 							data-testid="wifi-hidden-password"
 						/>
 					</label>
 					<div class="flex justify-end gap-2">
 						<button type="button" class="btn preset-tonal-surface" onclick={oncancel}>
-							Cancel
+							{t('common.cancel')}
 						</button>
 						<button
 							type="submit"
@@ -63,7 +64,7 @@
 							data-testid="wifi-hidden-connect"
 							disabled={ssid.trim() === ''}
 						>
-							Join
+							{t('admin.network.join')}
 						</button>
 					</div>
 				</form>
