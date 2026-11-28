@@ -213,12 +213,14 @@
 				{#if errorCount > 0}
 					<span
 						class="badge preset-tonal-error flex items-center gap-1 text-xs"
-						title={tp('admin.settings.issue', errorCount, { count: errorCount })}
+						title={tp('admin.settings.issue', errorCount)}
 					>
 						<CircleAlertIcon class="size-3.5" />
-						{errorCount}
+						<!-- The phrase already carries the count, so the number is only printed on its own
+						     when the words are hidden on narrow screens. -->
+						<span class="md:hidden">{errorCount}</span>
 						<span class="hidden md:inline">
-							{tp('admin.settings.issue', errorCount, { count: errorCount })}
+							{tp('admin.settings.issue', errorCount)}
 						</span>
 					</span>
 				{:else if sectionDirty}
@@ -366,6 +368,7 @@
 								bind:weather={draft.weather}
 								savedWeather={savedConfig.weather}
 								units={meta?.units ?? null}
+								providers={meta?.weather_providers ?? null}
 								errors={validation.weather}
 							/>
 						</div>
@@ -500,18 +503,18 @@
 				{saveError}
 			</p>
 		{:else if !valid}
-		<button
-		type="button"
-		data-testid="settings-issues"
-		class="text-error-500 flex-1 text-left text-sm hover:underline"
-		onclick={jumpToFirstIssue}
-		>
-		{tp('admin.settings.fixIssues', validation.issues.length, {
-			count: validation.issues.length
-		})}
-		</button>
+			<button
+				type="button"
+				data-testid="settings-issues"
+				class="text-error-500 flex-1 text-left text-sm hover:underline"
+				onclick={jumpToFirstIssue}
+			>
+				{tp('admin.settings.fixIssues', validation.issues.length, {
+					count: validation.issues.length
+				})}
+			</button>
 		{:else}
-		<p class="text-surface-500-400 flex-1 text-sm">{t('admin.settings.unsaved')}</p>
+			<p class="text-surface-500-400 flex-1 text-sm">{t('admin.settings.unsaved')}</p>
 		{/if}
 		<button
 			data-testid="settings-discard"

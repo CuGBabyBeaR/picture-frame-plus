@@ -16,6 +16,12 @@ type Fetcher interface {
 	Fetch(ctx context.Context) (state.WeatherPayload, error)
 }
 
+// maxStaleFailures is how many consecutive failures the overlay tolerates before
+// it is cleared. With the default 10m interval that is roughly an hour: a provider
+// hiccup keeps the last reading on screen, while a frame that has been offline for
+// days does not present a stale temperature as if it were current.
+const maxStaleFailures = 6
+
 // Poller fetches weather on an interval and publishes each reading. Failures
 // retry with exponential backoff, capped at the interval.
 type Poller struct {
@@ -25,6 +31,10 @@ type Poller struct {
 	mu            sync.Mutex
 	interval      time.Duration
 	retryInterval time.Duration
+
+	// Owned by the Run goroutine (poll is only called from there).
+	failures int
+	hasData  bool
 }
 
 // New constructs a Poller. retryInterval is the first delay after a failure,
@@ -44,7 +54,6 @@ func (p *Poller) SetIntervals(interval, retryInterval time.Duration) {
 // Run polls immediately, then re-polls until ctx is cancelled: a full interval
 // after success, or with backoff after failure.
 func (p *Poller) Run(ctx context.Context) {
-	var failures int
 	timer := time.NewTimer(0) // fire immediately for the first poll
 	defer timer.Stop()
 
@@ -54,12 +63,10 @@ func (p *Poller) Run(ctx context.Context) {
 			return
 		case <-timer.C:
 			if err := p.poll(ctx); err != nil {
-				failures++
-				next := p.backoff(failures)
-				p.log.Warn("weather: fetch failed, retrying", "err", err, "in", next, "attempt", failures)
+				next := p.backoff(p.failures)
+				p.log.Warn("weather: fetch failed, retrying", "err", err, "in", next, "attempt", p.failures)
 				timer.Reset(next)
 			} else {
-				failures = 0
 				p.mu.Lock()
 				iv := p.interval
 				p.mu.Unlock()
@@ -70,14 +77,21 @@ func (p *Poller) Run(ctx context.Context) {
 }
 
 // poll fetches once and publishes the result, returning any error so Run can
-// schedule the retry.
+// schedule the retry. A failure after a good reading leaves the last value in
+// place (a blank overlay every time a provider hiccups is worse than a slightly
+// old one); only a failure streak longer than maxStaleFailures clears it.
 func (p *Poller) poll(ctx context.Context) error {
 	w, err := p.fetcher.Fetch(ctx)
 	if err != nil {
-		// Zero payload drops the overlay to placeholders rather than stale data.
-		p.bus.Publish(state.Event{Kind: state.KindWeather, Payload: state.WeatherPayload{}})
+		p.failures++
+		if !p.hasData || p.failures > maxStaleFailures {
+			p.bus.Publish(state.Event{Kind: state.KindWeather, Payload: state.WeatherPayload{}})
+			p.hasData = false
+		}
 		return err
 	}
+	p.failures = 0
+	p.hasData = true
 	p.bus.Publish(state.Event{Kind: state.KindWeather, Payload: w})
 	p.log.Debug("weather: published", "icon", w.IconCode, "temp", w.Temp)
 	return nil

@@ -9,6 +9,7 @@
 		help,
 		changed = false,
 		error,
+		links = [],
 		onrevert,
 		trailing,
 		children,
@@ -18,6 +19,8 @@
 		help?: string;
 		changed?: boolean;
 		error?: string;
+		/** Optional "where to find this value" links, rendered under the input. */
+		links?: { label: string; href: string }[];
 		onrevert?: () => void;
 		trailing?: Snippet;
 		children: Snippet;
@@ -31,10 +34,7 @@
 			{label}
 			{#if help}<InfoTip text={help} />{/if}
 			{#if changed}
-				<span
-					class="bg-primary-500 size-1.5 rounded-full"
-					title={t('common.modified')}
-				></span>
+				<span class="bg-primary-500 size-1.5 rounded-full" title={t('common.modified')}></span>
 			{/if}
 		</span>
 		<div class="flex items-center gap-2">
@@ -53,4 +53,18 @@
 	</div>
 	{@render children()}
 	{#if error}<p class="text-error-500 text-xs">{error}</p>{/if}
+	{#if links.length > 0}
+		<p class="text-surface-500-400 flex flex-wrap gap-x-3 text-xs">
+			{#each links as link (link.href)}
+				<a
+					href={link.href}
+					target="_blank"
+					rel="external noreferrer"
+					class="text-primary-500 hover:underline"
+				>
+					{link.label}
+				</a>
+			{/each}
+		</p>
+	{/if}
 </div>

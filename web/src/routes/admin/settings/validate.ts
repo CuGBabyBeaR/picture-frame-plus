@@ -1,6 +1,14 @@
 import type { ConfigResponseBody, SensorDto } from '#lib/api/types.gen.js';
 import { t, type MessageKey } from '#lib/i18n/index.js';
 import { scheduleError } from '#lib/schedule.js';
+import {
+	isAdcode,
+	isCityCode,
+	normalizeAdcode,
+	normalizeCityCode,
+	WEATHER_NEEDS,
+	WEATHER_PROVIDERS
+} from './utils';
 
 // The page section (sec-<value>) an issue jumps to; all but essentials are accordion items.
 export type IssueSection = 'essentials' | 'library' | 'weather' | 'mqtt' | 'sensors';
@@ -12,7 +20,13 @@ export type ValidationResult = {
 	issues: Issue[];
 	essentials: { schedule?: string };
 	library: { share_url?: string };
-	weather: { lat?: string; lon?: string };
+	weather: {
+		lat?: string;
+		lon?: string;
+		host?: string;
+		city_code?: string;
+		adcode?: string;
+	};
 	mqtt: { broker?: string; node_id?: string; base_topic?: string; discovery_prefix?: string };
 	sensors: Record<string, string>;
 };
@@ -100,8 +114,7 @@ function sensorIssue(
 	for (const k of sensorKinds(s)) {
 		const key = `${roleKey}|${k}`;
 		const prior = owner.get(key);
-		if (prior)
-			return t('validation.sensorCollision', { prior, role: roleKey, kind: k });
+		if (prior) return t('validation.sensorCollision', { prior, role: roleKey, kind: k });
 		owner.set(key, id);
 	}
 	return null;
@@ -135,25 +148,23 @@ export function validate(cfg: ConfigResponseBody): ValidationResult {
 		});
 	}
 
-	const latErr = rangeError(
-		cfg.weather.lat,
-		-90,
-		90,
-		t('validation.nameLatitude')
-	);
+	validateWeatherProvider(cfg, result);
+
+	const latErr = rangeError(cfg.weather.lat, -90, 90, t('validation.nameLatitude'));
 	if (latErr) {
 		result.weather.lat = latErr;
-		result.issues.push({ section: 'weather', message: t('validation.issueWeather', { msg: latErr }) });
+		result.issues.push({
+			section: 'weather',
+			message: t('validation.issueWeather', { msg: latErr })
+		});
 	}
-	const lonErr = rangeError(
-		cfg.weather.lon,
-		-180,
-		180,
-		t('validation.nameLongitude')
-	);
+	const lonErr = rangeError(cfg.weather.lon, -180, 180, t('validation.nameLongitude'));
 	if (lonErr) {
 		result.weather.lon = lonErr;
-		result.issues.push({ section: 'weather', message: t('validation.issueWeather', { msg: lonErr }) });
+		result.issues.push({
+			section: 'weather',
+			message: t('validation.issueWeather', { msg: lonErr })
+		});
 	}
 
 	validateMqtt(cfg, result);
@@ -163,6 +174,49 @@ export function validate(cfg: ConfigResponseBody): ValidationResult {
 	result.issues.push(...sensors.issues);
 
 	return result;
+}
+
+// Mirrors Go WeatherConfig.MissingFields(): only fields that make the server
+// reject the config are required here, so the inline error matches the 422.
+function validateWeatherProvider(cfg: ConfigResponseBody, result: ValidationResult) {
+	const w = cfg.weather;
+	const provider = w.provider as string;
+	const push = (message: string, field?: keyof ValidationResult['weather']) => {
+		if (field) result.weather[field] = message;
+		result.issues.push({
+			section: 'weather',
+			message: t('validation.issueWeather', { msg: message })
+		});
+	};
+
+	if (!(WEATHER_PROVIDERS as readonly string[]).includes(provider)) {
+		push(t('validation.weatherProviderUnknown', { provider }));
+		return;
+	}
+
+	const needs = WEATHER_NEEDS[provider] ?? {};
+	// A stored key counts even though GET never echoes it back.
+	const hasKey = (w.api_key ?? '').trim() !== '' || w.api_key_set;
+	if (needs.key && !hasKey) push(t('validation.weatherApiKey', { provider }));
+	if (needs.host && !(w.host ?? '').trim()) push(t('validation.weatherHost'), 'host');
+	if (needs.cityCode) {
+		const code = normalizeCityCode(w.city_code ?? '');
+		if (!code) push(t('validation.weatherCityCode'), 'city_code');
+		// sojson has no geocoder, so unlike amap a name cannot be accepted here.
+		else if (!isCityCode(code)) push(t('validation.weatherCityCodeFormat'), 'city_code');
+	}
+	if (needs.adcode) {
+		const raw = (w.adcode ?? '').trim();
+		const code = normalizeAdcode(raw);
+		if (!raw) push(t('validation.weatherAdcode'), 'adcode');
+		// A place name is accepted (the adapter resolves it); only a bare digits
+		// string that is not a real code is rejected, exactly like the Go side.
+		else if (/^\d+$/.test(code) && !isAdcode(code)) {
+			push(t('validation.weatherAdcodeFormat', { value: code }), 'adcode');
+		}
+	}
+	// (0, 0) means "not configured" on the server side too.
+	if (needs.location && !w.lat && !w.lon) push(t('validation.weatherLocation'), 'lat');
 }
 
 function validateMqtt(cfg: ConfigResponseBody, result: ValidationResult) {
@@ -185,7 +239,12 @@ function validateMqtt(cfg: ConfigResponseBody, result: ValidationResult) {
 	}
 	if (!bridgeEnabled) return;
 	const required: [keyof ValidationResult['mqtt'], string, MessageKey, MessageKey][] = [
-		['node_id', cfg.mqtt.bridge.node_id, 'admin.settings.mqtt.nodeId', 'validation.issueMqttNodeId'],
+		[
+			'node_id',
+			cfg.mqtt.bridge.node_id,
+			'admin.settings.mqtt.nodeId',
+			'validation.issueMqttNodeId'
+		],
 		[
 			'base_topic',
 			cfg.mqtt.bridge.base_topic,

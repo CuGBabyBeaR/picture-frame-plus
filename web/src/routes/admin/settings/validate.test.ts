@@ -136,6 +136,94 @@ describe('settings validate', () => {
 				message: 'Weather: Latitude must be between -90 and 90.'
 			});
 		});
+
+		it('needs nothing beyond optional coordinates for the keyless default', () => {
+			const cfg = createEmptyConfig(); // openmeteo, no key, (0, 0)
+			expect(validate(cfg).issues).toEqual([]);
+		});
+
+		it('requires a host and coordinates for QWeather', () => {
+			const cfg = createEmptyConfig();
+			cfg.weather.provider = 'qweather';
+			cfg.weather.api_key_set = true; // a stored key counts without re-entry
+			const r = validate(cfg);
+			expect(r.weather.host).toBe('an API host is required for QWeather');
+			expect(r.weather.lat).toBe('latitude and longitude are required for QWeather');
+			expect(r.issues.map((i) => i.message)).toContain(
+				'Weather: an API host is required for QWeather'
+			);
+		});
+
+		it('requires a district code and key for Amap', () => {
+			const cfg = createEmptyConfig();
+			cfg.weather.provider = 'amap';
+			const r = validate(cfg);
+			expect(r.weather.adcode).toBe('a district code or place name is required for Amap');
+			expect(r.issues.map((i) => i.message)).toContain('Weather: an API key is required for amap');
+		});
+
+		it('accepts an Amap place name, which the frame resolves itself', () => {
+			const cfg = createEmptyConfig();
+			cfg.weather.provider = 'amap';
+			cfg.weather.api_key_set = true;
+			cfg.weather.adcode = '南宁';
+			expect(validate(cfg).issues).toEqual([]);
+		});
+
+		it('accepts an Amap code pasted as part of a URL', () => {
+			const cfg = createEmptyConfig();
+			cfg.weather.provider = 'amap';
+			cfg.weather.api_key_set = true;
+			cfg.weather.adcode = 'https://lbs.amap.com/district/450100';
+			expect(validate(cfg).issues).toEqual([]);
+		});
+
+		it('rejects an Amap value that is digits but not a real code', () => {
+			const cfg = createEmptyConfig();
+			cfg.weather.provider = 'amap';
+			cfg.weather.api_key_set = true;
+			cfg.weather.adcode = '4501';
+			expect(validate(cfg).weather.adcode).toBe(
+				'"4501" is not a six-digit district code; enter a code such as 450100, or a place name'
+			);
+		});
+
+		it('requires a city code for sojson', () => {
+			const cfg = createEmptyConfig();
+			cfg.weather.provider = 'sojson';
+			expect(validate(cfg).weather.city_code).toBe('a city code is required for sojson');
+		});
+
+		it('rejects a sojson code that is not 101-prefixed and nine digits', () => {
+			const cfg = createEmptyConfig();
+			cfg.weather.provider = 'sojson';
+			cfg.weather.city_code = '10101010';
+			expect(validate(cfg).weather.city_code).toBe(
+				'sojson needs the nine-digit code that starts with 101, e.g. 101010100'
+			);
+		});
+
+		it('accepts a sojson code pasted out of a weather.com.cn URL', () => {
+			const cfg = createEmptyConfig();
+			cfg.weather.provider = 'sojson';
+			cfg.weather.city_code = 'https://www.weather.com.cn/weather/101010100.shtml';
+			expect(validate(cfg).issues).toEqual([]);
+		});
+
+		it('accepts a stored API key without re-entry', () => {
+			const cfg = createEmptyConfig();
+			cfg.weather.provider = 'openweathermap';
+			cfg.weather.api_key_set = true;
+			expect(validate(cfg).issues).toEqual([]);
+		});
+
+		it('rejects a source this build does not ship', () => {
+			const cfg = createEmptyConfig();
+			cfg.weather.provider = 'weatherapi' as typeof cfg.weather.provider;
+			expect(validate(cfg).issues.map((i) => i.message)).toContain(
+				'Weather: unsupported data source "weatherapi"'
+			);
+		});
 	});
 
 	describe('mqtt', () => {

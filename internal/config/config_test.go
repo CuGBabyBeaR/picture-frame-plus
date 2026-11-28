@@ -956,3 +956,74 @@ on_at = "07:00"
 		t.Errorf("schedule: got %+v, want %+v", cfg.Display.Schedule, want)
 	}
 }
+
+func TestWeatherProviderResolution(t *testing.T) {
+	cases := []struct {
+		name string
+		in   config.WeatherConfig
+		want string
+	}{
+		{"explicit", config.WeatherConfig{Provider: "amap"}, "amap"},
+		{"explicit is trimmed and lowercased", config.WeatherConfig{Provider: " QWeather "}, "qweather"},
+		{"legacy api key implies owm", config.WeatherConfig{APIKey: "k"}, config.WeatherProviderOWM},
+		{"explicit wins over a stored key", config.WeatherConfig{Provider: "openmeteo", APIKey: "k"}, config.WeatherProviderOpenMeteo},
+		{"nothing configured falls back to openmeteo", config.WeatherConfig{}, config.WeatherProviderOpenMeteo},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := config.Config{Weather: tc.in}
+			cfg.Normalize()
+			if cfg.Weather.Provider != tc.want {
+				t.Errorf("provider = %q, want %q", cfg.Weather.Provider, tc.want)
+			}
+			// Resolving is idempotent: a second pass must not change the answer.
+			cfg.Normalize()
+			if cfg.Weather.Provider != tc.want {
+				t.Errorf("provider after second Normalize = %q, want %q", cfg.Weather.Provider, tc.want)
+			}
+		})
+	}
+}
+
+func TestValidateWeatherProvider(t *testing.T) {
+	cases := []struct {
+		name    string
+		weather config.WeatherConfig
+		wantErr bool
+	}{
+		{"openmeteo needs no credentials", config.WeatherConfig{Provider: "openmeteo"}, false},
+		{"unknown provider", config.WeatherConfig{Provider: "weatherapi"}, true},
+		{"owm without key", config.WeatherConfig{Provider: "openweathermap"}, true},
+		{"owm with key", config.WeatherConfig{Provider: "openweathermap", APIKey: "k"}, false},
+		{"qweather complete", config.WeatherConfig{Provider: "qweather", Host: "h", APIKey: "k", Lat: 1, Lon: 2}, false},
+		{"qweather without host", config.WeatherConfig{Provider: "qweather", APIKey: "k", Lat: 1, Lon: 2}, true},
+		{"qweather without location", config.WeatherConfig{Provider: "qweather", Host: "h", APIKey: "k"}, true},
+		{"amap without adcode", config.WeatherConfig{Provider: "amap", APIKey: "k"}, true},
+		{"amap complete", config.WeatherConfig{Provider: "amap", APIKey: "k", Adcode: "110000"}, false},
+		// A place name is resolved by the adapter, so it validates as-is.
+		{"amap with a place name", config.WeatherConfig{Provider: "amap", APIKey: "k", Adcode: "南宁"}, false},
+		{"amap with a pasted URL", config.WeatherConfig{Provider: "amap", APIKey: "k", Adcode: "https://lbs.amap.com/district/450100"}, false},
+		// A bare digits string is never treated as a name: it must be a real code.
+		{"amap with a truncated code", config.WeatherConfig{Provider: "amap", APIKey: "k", Adcode: "4501"}, true},
+		{"amap with an impossible prefix", config.WeatherConfig{Provider: "amap", APIKey: "k", Adcode: "990000"}, true},
+		{"sojson without city code", config.WeatherConfig{Provider: "sojson"}, true},
+		{"sojson complete", config.WeatherConfig{Provider: "sojson", CityCode: "101010100"}, false},
+		{"sojson with a pasted URL", config.WeatherConfig{Provider: "sojson", CityCode: "https://www.weather.com.cn/weather/101010100.shtml"}, false},
+		{"sojson with a malformed code", config.WeatherConfig{Provider: "sojson", CityCode: "10101010"}, true},
+		// sojson has no geocoder, so a place name cannot be accepted there.
+		{"sojson with a place name", config.WeatherConfig{Provider: "sojson", CityCode: "南宁"}, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &config.Config{Weather: tc.weather}
+			cfg.Normalize()
+			err := cfg.Validate()
+			if tc.wantErr && err == nil {
+				t.Fatal("expected an error, got nil")
+			}
+			if !tc.wantErr && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}

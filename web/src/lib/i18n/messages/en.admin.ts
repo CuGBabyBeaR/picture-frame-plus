@@ -131,8 +131,38 @@ const enAdmin = {
 	'admin.settings.library.syncInterval': 'Sync interval',
 
 	// Settings › Weather.
-	'admin.settings.weather.apiKey': 'OpenWeatherMap API key',
+	'admin.settings.weather.provider': 'Data source',
+	// Shown inside the dropdown: a bare provider id ("sojson") means nothing to most users.
+	'admin.settings.weather.providerName.openmeteo': 'Open-Meteo (no key)',
+	'admin.settings.weather.providerName.qweather': 'QWeather',
+	'admin.settings.weather.providerName.amap': 'AMap',
+	'admin.settings.weather.providerName.sojson': 'sojson (third party)',
+	'admin.settings.weather.providerName.openweathermap': 'OpenWeatherMap',
+	'admin.settings.weather.providerName.mock': 'Mock (dev only)',
+	'admin.settings.weather.providerHelp.openmeteo': 'No API key needed; uses the coordinates below.',
+	'admin.settings.weather.providerHelp.qweather':
+		'Needs your account-specific API host and key. The public domains are rejected.',
+	'admin.settings.weather.providerHelp.amap':
+		'Needs a "Web service" key and a district code (adcode).',
+	'admin.settings.weather.providerHelp.sojson':
+		'Third-party aggregator over plain HTTP. Free but may break without notice.',
+	'admin.settings.weather.providerHelp.openweathermap':
+		'Needs an API key. Kept for setups that already use it.',
+	'admin.settings.weather.providerHelp.mock':
+		'Development only: fixed readings, no network access.',
+	'admin.settings.weather.apiKey': 'API key',
 	'admin.settings.weather.keyRemoved': 'API key will be removed on save.',
+	'admin.settings.weather.host': 'API host',
+	'admin.settings.weather.hostHelp':
+		'Account-specific QWeather host, e.g. abcdef.re.qweatherapi.com.',
+	'admin.settings.weather.cityCode': 'City code',
+	'admin.settings.weather.cityCodeHelp':
+		'Nine digits starting with 101, e.g. 101010100. Pasting the city page URL works: the code is extracted.',
+	'admin.settings.weather.cityCodeLink': 'Look up a city code',
+	'admin.settings.weather.adcode': 'District code or place name',
+	'admin.settings.weather.adcodeHelp':
+		'Six-digit code (e.g. 450100) or a place name such as 南宁, which the frame resolves itself. Pasting a URL that contains the code also works.',
+	'admin.settings.weather.adcodeLink': 'Look up a district code',
 	'admin.settings.weather.latitude': 'Latitude',
 	'admin.settings.weather.longitude': 'Longitude',
 	'admin.settings.weather.pollInterval': 'Poll interval',
@@ -209,16 +239,14 @@ const enAdmin = {
 	'admin.settings.sensorDialog.id': 'ID',
 	'admin.settings.sensorDialog.idHelp': 'Unique name for this sensor.',
 	'admin.settings.sensorDialog.role': 'Role',
-	'admin.settings.sensorDialog.roleHelp':
-		'Groups readings on the frame, e.g. inside or outside.',
+	'admin.settings.sensorDialog.roleHelp': 'Groups readings on the frame, e.g. inside or outside.',
 	'admin.settings.sensorDialog.type': 'Type',
 	'admin.settings.sensorDialog.typeHelp':
 		'Bluetooth (BLE), an MQTT topic, or a built-in mock source.',
 
 	// Settings › screen schedule.
 	'admin.settings.schedule.title': 'Screen schedule',
-	'admin.settings.schedule.help':
-		"Uses the frame's time zone. Works without a motion sensor.",
+	'admin.settings.schedule.help': "Uses the frame's time zone. Works without a motion sensor.",
 	'admin.settings.schedule.clear': 'Clear {id} time',
 	'admin.settings.schedule.offAt': 'Turn off at',
 	'admin.settings.schedule.onAt': 'Turn on at',
@@ -297,8 +325,7 @@ const enAdmin = {
 	'admin.images.subtitleImmich': 'Your frame mirrors an Immich album.',
 	'admin.images.subtitleFs': 'Add photos and manage what plays on your frame.',
 	'admin.images.libraryUnreachable': 'Could not reach /api/library.',
-	'admin.images.uploadDisabled':
-		'Uploads and deletes are disabled until status can be confirmed.',
+	'admin.images.uploadDisabled': 'Uploads and deletes are disabled until status can be confirmed.',
 	'admin.images.loadFailed': 'Could not load images: {error}',
 	'admin.images.deleteCount': 'Delete {count}',
 	'admin.images.arrange': 'Arrange',
@@ -468,6 +495,16 @@ const enAdmin = {
 	'validation.fieldRequiredBridge': '{label} is required when the bridge is enabled.',
 	'validation.issueSensor': 'Sensor {id}: {msg}',
 	'validation.issueSchedule': 'Screen schedule: {msg}',
+	'validation.weatherProviderUnknown': 'unsupported data source "{provider}"',
+	'validation.weatherLocation': 'latitude and longitude are required for QWeather',
+	'validation.weatherApiKey': 'an API key is required for {provider}',
+	'validation.weatherHost': 'an API host is required for QWeather',
+	'validation.weatherCityCode': 'a city code is required for sojson',
+	'validation.weatherCityCodeFormat':
+		'sojson needs the nine-digit code that starts with 101, e.g. 101010100',
+	'validation.weatherAdcode': 'a district code or place name is required for Amap',
+	'validation.weatherAdcodeFormat':
+		'"{value}" is not a six-digit district code; enter a code such as 450100, or a place name',
 	'validation.issueWeather': 'Weather: {msg}',
 	'validation.issueLibraryShareUrl': 'Library: Immich share URL is required.',
 	'validation.issueMqttBrokerRequired': 'Home Assistant: broker is required.',

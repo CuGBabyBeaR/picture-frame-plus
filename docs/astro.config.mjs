@@ -70,6 +70,7 @@ export default defineConfig({
 						{ label: 'Photos', slug: 'manual/photos' },
 						{ label: 'Slideshow & display', slug: 'manual/slideshow-display' },
 						{ label: 'Weather', slug: 'manual/weather' },
+						{ label: 'Weather sources', slug: 'manual/weather-providers' },
 						{ label: 'Sensors', slug: 'manual/sensors' },
 						{ label: 'Home Assistant', slug: 'manual/home-assistant' },
 						{ label: 'Network', slug: 'manual/network' },

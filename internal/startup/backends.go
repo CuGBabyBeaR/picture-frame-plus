@@ -3,14 +3,18 @@ package startup
 import (
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
+	"time"
 
 	"github.com/MateEke/picture-frame/internal/config"
 	displaypkg "github.com/MateEke/picture-frame/internal/display"
 	displayadapter "github.com/MateEke/picture-frame/internal/display/adapter"
 	"github.com/MateEke/picture-frame/internal/weather"
-	weatheradapter "github.com/MateEke/picture-frame/internal/weather/adapter"
-	weathermock "github.com/MateEke/picture-frame/internal/weather/mock"
+	// Blank imports register the provider factories with weather.Build; adding a
+	// provider means adding one import here, not editing the control flow.
+	_ "github.com/MateEke/picture-frame/internal/weather/adapter"
+	_ "github.com/MateEke/picture-frame/internal/weather/mock"
 )
 
 // NewDisplayController builds the production controller: wlopm (default) or
@@ -39,31 +43,56 @@ func NewRotator(log *slog.Logger, cfg config.DisplayConfig) displaypkg.Rotator {
 	return displayadapter.NewWlrRandr(cfg.Output, cfg.Rotation, os.Getenv("XDG_RUNTIME_DIR"), log)
 }
 
-// WeatherEnabled reports whether a weather fetcher runs: real OWM when an api_key
-// is set, or the dev mock when weather is otherwise configured (a location is set).
+// weatherHTTPClient is shared by every provider: one timeout, one keep-alive pool.
+// The timeout is generous for a 700MHz board on a slow link but still short enough
+// that a dead endpoint cannot pin the poll loop.
+var weatherHTTPClient = &http.Client{Timeout: 15 * time.Second}
+
+// WeatherEnabled reports whether a fetcher will run: the selected provider has
+// everything it needs. The mock is development-only, and the keyless default still
+// needs coordinates, so an unconfigured frame keeps weather off instead of showing
+// conditions for (0, 0).
 func WeatherEnabled(cfg *config.Config, production bool) bool {
-	if cfg.Weather.APIKey != "" {
-		return true
+	return weatherReady(cfg.Weather, production)
+}
+
+// weatherReady mirrors BuildWeatherFetcher's preconditions so the kiosk payload can
+// announce the overlay without building anything.
+func weatherReady(w config.WeatherConfig, production bool) bool {
+	if w.Provider == "" {
+		w.Provider = w.ResolvedProvider()
 	}
-	return !production && weatherConfigured(cfg)
+	switch w.Provider {
+	case config.WeatherProviderMock:
+		return !production
+	case config.WeatherProviderOpenMeteo:
+		return w.HasLocation()
+	default:
+		return len(w.MissingFields()) == 0
+	}
 }
 
-// weatherConfigured reports whether the [weather] block sets a location.
-func weatherConfigured(cfg *config.Config) bool {
-	return cfg.Weather.Lat != 0 || cfg.Weather.Lon != 0
-}
-
-// BuildWeatherFetcher returns the OWM client when an API key is set, the static
-// dev mock when weather is configured without a key, or nil to disable weather.
+// BuildWeatherFetcher resolves the configured provider through the weather
+// registry. Any failure disables weather (logged) rather than crashing the frame:
+// a missing key must not stop the slideshow.
 func BuildWeatherFetcher(log *slog.Logger, cfg *config.Config, production bool) weather.Fetcher {
-	if !WeatherEnabled(cfg, production) {
-		log.Info("weather: disabled (not configured)")
+	w := cfg.Weather
+	w.Provider = w.ResolvedProvider() // idempotent: also covers configs built in code
+	if !weatherReady(w, production) {
+		if w.Provider == config.WeatherProviderMock {
+			log.Warn(`weather: provider "mock" is development-only; weather disabled`)
+		} else {
+			log.Info("weather: disabled (incomplete configuration)",
+				"provider", w.Provider, "missing", w.MissingFields())
+		}
 		return nil
 	}
-	if cfg.Weather.APIKey != "" {
-		log.Info("weather: using OpenWeatherMap", "lat", cfg.Weather.Lat, "lon", cfg.Weather.Lon, "units", cfg.Weather.Units)
-		return weatheradapter.NewOWM(cfg.Weather.APIKey, cfg.Weather.Lat, cfg.Weather.Lon, cfg.Weather.Units)
+	fetcher, err := weather.Build(w, weather.Deps{Log: log, Client: weatherHTTPClient})
+	if err != nil {
+		log.Error("weather: provider unavailable; weather disabled", "err", err)
+		return nil
 	}
-	log.Info("weather: using static mock (development mode)")
-	return weathermock.NewDefault()
+	log.Info("weather: enabled", "provider", w.Provider, "units", w.Units,
+		"lat", w.Lat, "lon", w.Lon)
+	return fetcher
 }

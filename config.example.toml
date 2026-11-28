@@ -201,10 +201,31 @@ backend = "fs"
 # kind  = "motion"
 # value = 1.0
 
-# Weather (OpenWeatherMap)
+# Weather
+#
+# Five sources, selected by "provider". Only the fields that provider uses matter;
+# the others are kept so switching providers never loses a stored key.
+#
+#   provider        needs                          notes
+#   openmeteo       lat, lon                       default; no key, no quota
+#   qweather        host, api_key, lat, lon        host is the account-specific API host
+#   amap            api_key, adcode                key must be a "Web service" key
+#   sojson          city_code                      keyless third-party mirror, may break
+#   openweathermap  api_key, lat, lon              kept for existing configs
+#   mock            -                              development only (static payload)
+#
+# Provider, credentials, location and units require a restart; poll/retry apply live.
+# Latitude/longitude are required to enable weather (0, 0 means "not configured").
+# See docs/src/content/docs/manual/weather-providers.md for quotas, terms and troubleshooting.
 
 [weather]
-api_key        = ""       # OWM API key, leave empty to disable weather
+provider       = "openmeteo" # see the table above; any other value is rejected at startup
+api_key        = ""          # qweather / amap / openweathermap only; never returned by the API
+host           = ""          # qweather only, e.g. "abcdef.re.qweatherapi.com"
+city_code      = ""          # sojson only: 101-prefixed nine-digit code, e.g. "101010100"
+                             # (pasting the weather.com.cn city page URL also works)
+adcode         = ""          # amap only: six-digit district code ("110000") or a place name
+                             # ("南宁", resolved through Amap geocoding on first fetch)
 lat            = 0.0
 lon            = 0.0
 poll_interval  = "10m"

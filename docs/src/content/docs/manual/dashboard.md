@@ -23,8 +23,8 @@ where you can change it.
 
 - **Network.** The current connection and its state, wired or wireless. Opens
   [Network](/manual/network/).
-- **Weather.** The latest reading from OpenWeatherMap, when weather is configured. Set it up
-  under [Weather](/manual/weather/).
+- **Weather.** The latest reading from the configured source, when weather is set up. Choose the
+  source under [Weather](/manual/weather/).
 - **Sensors.** How many sensors are configured and whether their readings are fresh. If any have
   stopped reporting, a count of stale ones shows here. See [Sensors](/manual/sensors/).
 - **Library.** Whether photos come from local uploads or Immich, with a warning if the last

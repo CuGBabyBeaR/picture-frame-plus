@@ -154,16 +154,24 @@ A Bluetooth `decoder` and an MQTT `parser` draw from the same set:
 
 ## `[weather]`
 
-See [Weather](/manual/weather/).
+See [Weather](/manual/weather/) and [Weather data sources](/manual/weather-providers/).
 
-| Key              | Type     | Default  | Description                                                                     |
-| ---------------- | -------- | -------- | ------------------------------------------------------------------------------- |
-| `api_key`        | string   | (empty)  | OpenWeatherMap API key. Empty disables weather.                                 |
-| `lat`            | float    | `0.0`    | Latitude in decimal degrees.                                                    |
-| `lon`            | float    | `0.0`    | Longitude in decimal degrees.                                                   |
-| `poll_interval`  | duration | `10m`    | How often to fetch conditions. **(live)**                                       |
-| `retry_interval` | duration | `30s`    | First delay after a failed fetch, backing off up to `poll_interval`. **(live)** |
-| `units`          | string   | `metric` | `standard` (K), `metric` (°C), or `imperial` (°F).                              |
+Only the fields the selected `provider` uses have an effect; the others are kept, so switching
+provider never discards a stored key. Leaving `provider` empty infers it: a set `api_key` means
+`openweathermap` (what older configs used), anything else means `openmeteo`.
+
+| Key              | Type     | Default     | Description                                                                     |
+| ---------------- | -------- | ----------- | ------------------------------------------------------------------------------- |
+| `provider`       | string   | `openmeteo` | `openmeteo`, `qweather`, `amap`, `sojson`, `openweathermap`, or `mock`.         |
+| `api_key`        | string   | (empty)     | Key for `qweather`, `amap`, or `openweathermap`. Never returned by the API.     |
+| `host`           | string   | (empty)     | `qweather` only: the account's own API host, e.g. `abcdef.re.qweatherapi.com`.  |
+| `city_code`      | string   | (empty)     | `sojson` only: 101-prefixed city code, e.g. `101010100`.                        |
+| `adcode`         | string   | (empty)     | `amap` only: six-digit district code, e.g. `110000`, or a place name.           |
+| `lat`            | float    | `0.0`       | Latitude in decimal degrees. `0, 0` keeps weather off.                          |
+| `lon`            | float    | `0.0`       | Longitude in decimal degrees.                                                   |
+| `poll_interval`  | duration | `10m`       | How often to fetch conditions. **(live)**                                       |
+| `retry_interval` | duration | `30s`       | First delay after a failed fetch, backing off up to `poll_interval`. **(live)** |
+| `units`          | string   | `metric`    | `standard` (K), `metric` (°C), or `imperial` (°F).                              |
 
 ## `[mqtt]`
 

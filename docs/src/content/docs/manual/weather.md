@@ -1,14 +1,16 @@
 ---
 title: Weather
-description: Show the current outdoor conditions on the frame with an OpenWeatherMap key and your location.
+description: Show the current outdoor conditions on the frame from a keyless source or one of four keyed ones.
 ---
 
 The frame can show the current weather for your location beside the clock: the outdoor
-temperature and an icon for the sky. It reads from [OpenWeatherMap](https://openweathermap.org),
-so it needs a free API key. Without one, weather stays off and the frame leaves it out.
+temperature and an icon for the sky. By default it reads from Open-Meteo, which needs no account
+— fill in your latitude and longitude and it works. Four other sources are available when you
+want district-level data or a service you already trust; see
+[Weather data sources](/manual/weather-providers/).
 Set it up under **Settings → Weather**. These are current conditions, not a forecast.
 
-![The Weather settings: an OpenWeatherMap API key, latitude and longitude, poll and retry intervals, and units](../../../assets/screenshots/weather.png)
+![The Weather settings: data source, credentials, location, poll and retry intervals, and units](../../../assets/screenshots/weather.png)
 
 ## What it shows
 
@@ -21,17 +23,22 @@ weather.
 
 ## Setting it up
 
-- **OpenWeatherMap API key.** Create a free account at
-  [openweathermap.org](https://openweathermap.org), generate a key, and paste it here. Leaving
-  it empty turns weather off.
+- **Data source.** Open-Meteo by default, which needs no key. The other four ask for a key, a
+  city code, or a district code instead; see
+  [Weather data sources](/manual/weather-providers/) for what each one needs and for the error
+  codes you may run into.
 - **Latitude** and **Longitude.** Your location as decimal coordinates, for example `51.5074`
-  and `-0.1278`. To find yours, look them up on [latlong.net](https://www.latlong.net) or
-  right-click your spot in a maps app.
+  and `-0.1278`. Required for Open-Meteo, QWeather, and OpenWeatherMap; Amap takes a district
+  code or a place name instead, and sojson takes a city code. To find your coordinates, look
+  them up on [latlong.net](https://www.latlong.net) or right-click your spot in a maps app.
+  Left at `0, 0`, weather stays off.
 - **Units.** `metric` for degrees Celsius, `imperial` for Fahrenheit, or `standard` for Kelvin.
-  This sets how the temperature reads on the frame.
+  This sets how the temperature reads on the frame. Sources that only speak Celsius are
+  converted on the frame, not on your phone.
 
 :::note[Restart required]
-The API key, location, and units take effect after the frame restarts.
+Changing the data source, its credentials, the location, or the units takes effect after the
+frame restarts. Poll and retry intervals apply the moment you save.
 :::
 
 ## How often it updates

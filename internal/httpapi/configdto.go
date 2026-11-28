@@ -56,14 +56,15 @@ type PutConfigResponseBody struct {
 
 // ConfigMetaBody carries the enumerated options that drive UI <select> elements.
 type ConfigMetaBody struct {
-	Decoders     []string `json:"decoders" doc:"Decoder/parser names from the sensor registry"`
-	Kinds        []string `json:"kinds"`
-	Units        []string `json:"units"`
-	Backends     []string `json:"backends"`
-	Languages    []string `json:"languages" doc:"UI languages with a shipped dictionary, plus \"auto\""`
-	SensorTypes  []string `json:"sensor_types"`
-	AddressTypes []string `json:"address_types"`
-	LogLevels    []string `json:"log_levels"`
+	Decoders         []string `json:"decoders" doc:"Decoder/parser names from the sensor registry"`
+	Kinds            []string `json:"kinds"`
+	Units            []string `json:"units"`
+	Backends         []string `json:"backends"`
+	Languages        []string `json:"languages" doc:"UI languages with a shipped dictionary, plus \"auto\""`
+	WeatherProviders []string `json:"weather_providers" doc:"Weather sources compiled into this build"`
+	SensorTypes      []string `json:"sensor_types"`
+	AddressTypes     []string `json:"address_types"`
+	LogLevels        []string `json:"log_levels"`
 }
 
 // UIDTO maps config.UIConfig. Separate from DisplayDTO.Locale: this one picks
@@ -134,10 +135,16 @@ type ImmichLibraryDTO struct {
 	SyncInterval     string `json:"sync_interval"`
 }
 
-// WeatherDTO maps config.WeatherConfig with the API key as write-only.
+// WeatherDTO maps config.WeatherConfig with the API key as write-only. Only the
+// fields the selected provider uses are meaningful; the rest are preserved so
+// switching providers back and forth never loses a stored credential.
 type WeatherDTO struct {
+	Provider      string  `json:"provider" enum:"openmeteo,qweather,amap,sojson,openweathermap,mock" doc:"Weather source; openmeteo needs no key"`
 	APIKey        string  `json:"api_key,omitempty" doc:"Write-only; leave blank to keep current"`
 	APIKeySet     bool    `json:"api_key_set" doc:"true if an API key is stored; set false on PUT to clear"`
+	Host          string  `json:"host" doc:"QWeather account-specific API host, e.g. abcdef.re.qweatherapi.com"`
+	CityCode      string  `json:"city_code" doc:"sojson 101-prefixed city code, e.g. 101010100"`
+	Adcode        string  `json:"adcode" doc:"amap administrative district code, e.g. 110000"`
 	Lat           float64 `json:"lat"`
 	Lon           float64 `json:"lon"`
 	PollInterval  string  `json:"poll_interval"`
@@ -232,7 +239,11 @@ func toDTO(cfg config.Config) ConfigDTO {
 		},
 		Sensors: sensors,
 		Weather: WeatherDTO{
+			Provider:      cfg.Weather.ResolvedProvider(),
 			APIKeySet:     cfg.Weather.APIKey != "",
+			Host:          cfg.Weather.Host,
+			CityCode:      cfg.Weather.CityCode,
+			Adcode:        cfg.Weather.Adcode,
 			Lat:           cfg.Weather.Lat,
 			Lon:           cfg.Weather.Lon,
 			PollInterval:  durString(cfg.Weather.PollInterval.Duration),
@@ -436,7 +447,15 @@ func sensorFromDTO(dto SensorDTO, prev config.SensorConfig, field string) (confi
 }
 
 func applyWeatherDTO(dst *config.WeatherConfig, dto WeatherDTO) error {
+	// An empty provider keeps the stored one (and Normalize re-infers if that is
+	// empty too), so an older frontend that does not send the field still works.
+	if p := strings.TrimSpace(dto.Provider); p != "" {
+		dst.Provider = p
+	}
 	dst.APIKey = applySecret(dst.APIKey, dto.APIKey, dto.APIKeySet)
+	dst.Host = dto.Host
+	dst.CityCode = dto.CityCode
+	dst.Adcode = dto.Adcode
 	dst.Lat = dto.Lat
 	dst.Lon = dto.Lon
 	pollInterval, err := parseDuration(dto.PollInterval, "weather.poll_interval")

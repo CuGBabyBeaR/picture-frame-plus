@@ -243,5 +243,24 @@ func (w WeatherConfig) validate() error {
 	default:
 		return fmt.Errorf("invalid units %q (valid: standard, metric, imperial)", w.Units)
 	}
+	if w.Provider != "" && !slices.Contains(WeatherProviders(), w.Provider) {
+		return fmt.Errorf("unknown provider %q (valid: %s)", w.Provider, strings.Join(WeatherProviders(), ", "))
+	}
+	if missing := w.MissingFields(); len(missing) > 0 {
+		return fmt.Errorf("provider %q missing %s", w.Provider, strings.Join(missing, ", "))
+	}
+	// A bare digits string is either a mistyped code or a code for another source;
+	// reject it here so the settings page can explain it. Anything else in the
+	// adcode field is a place name, which the amap adapter resolves on first use.
+	if w.Provider == WeatherProviderAmap && allDigits(w.Adcode) && !IsAdcode(w.Adcode) {
+		return fmt.Errorf(
+			"adcode %q is not a six-digit administrative code (e.g. 450100); enter a district code or a place name",
+			w.Adcode)
+	}
+	if w.Provider == WeatherProviderSojson && !IsCityCode(w.CityCode) {
+		return fmt.Errorf(
+			"city_code %q must be a nine-digit 101-prefixed code (e.g. 101010100); sojson cannot resolve place names",
+			w.CityCode)
+	}
 	return nil
 }

@@ -222,15 +222,93 @@ type CharacteristicConfig struct {
 	Decoder string `toml:"decoder"` // decoder registry name
 }
 
-// WeatherConfig holds the OpenWeatherMap credentials and polling timings.
+// Known weather providers. Each name is registered by an adapter at startup
+// (internal/weather/adapter); openmeteo is the default because it needs no key.
+const (
+	WeatherProviderOpenMeteo = "openmeteo"
+	WeatherProviderQWeather  = "qweather"
+	WeatherProviderAmap      = "amap"
+	WeatherProviderSojson    = "sojson"
+	WeatherProviderOWM       = "openweathermap"
+	WeatherProviderMock      = "mock"
+)
+
+// WeatherProviders lists the built-in weather sources in dropdown order. Keep in
+// sync with internal/weather (registered names) and the frontend provider select.
+func WeatherProviders() []string {
+	return []string{
+		WeatherProviderOpenMeteo,
+		WeatherProviderQWeather,
+		WeatherProviderAmap,
+		WeatherProviderSojson,
+		WeatherProviderOWM,
+		WeatherProviderMock,
+	}
+}
+
+// WeatherConfig holds one provider's credentials plus the fields shared by all
+// providers. Which of APIKey/Host/CityCode/Adcode/Lat+Lon matter depends on
+// Provider; the unused ones are simply ignored, so switching providers never
+// destroys previously entered values.
 type WeatherConfig struct {
+	// Provider selects the source. Empty is resolved by Normalize so that legacy
+	// configs keep working: a stored api_key implies openweathermap (the only
+	// keyed provider before this option existed), anything else implies openmeteo.
+	Provider     string   `toml:"provider"`
 	APIKey       string   `toml:"api_key"`
+	Host         string   `toml:"host"`      // QWeather account-specific API host
+	CityCode     string   `toml:"city_code"` // sojson 101-prefixed city code
+	Adcode       string   `toml:"adcode"`    // amap administrative district code
 	Lat          float64  `toml:"lat"`
 	Lon          float64  `toml:"lon"`
 	PollInterval Duration `toml:"poll_interval"`
 	// First retry delay after a failed poll; doubles up to PollInterval (0 = none).
 	RetryInterval Duration `toml:"retry_interval"`
 	Units         string   `toml:"units"` // "standard" | "metric" | "imperial"; default "metric"
+}
+
+// HasLocation reports whether a coordinate was configured. (0, 0) counts as unset:
+// it is the zero value and not a plausible place to mount a frame.
+func (w WeatherConfig) HasLocation() bool {
+	return w.Lat != 0 || w.Lon != 0
+}
+
+// MissingFields lists the TOML keys the selected provider still needs before it
+// can fetch. openmeteo needs no credentials; its (optional) location is checked
+// by startup instead, so a fresh install still validates.
+func (w WeatherConfig) MissingFields() []string {
+	switch w.Provider {
+	case WeatherProviderOWM:
+		if w.APIKey == "" {
+			return []string{"api_key"}
+		}
+	case WeatherProviderQWeather:
+		var missing []string
+		if w.Host == "" {
+			missing = append(missing, "host")
+		}
+		if w.APIKey == "" {
+			missing = append(missing, "api_key")
+		}
+		if !w.HasLocation() {
+			missing = append(missing, "lat/lon")
+		}
+		return missing
+	case WeatherProviderAmap:
+		var missing []string
+		if w.APIKey == "" {
+			missing = append(missing, "api_key")
+		}
+		if w.Adcode == "" {
+			missing = append(missing, "adcode")
+		}
+		return missing
+	case WeatherProviderSojson:
+		if w.CityCode == "" {
+			return []string{"city_code"}
+		}
+	}
+	return nil
 }
 
 // Duration is a time.Duration that marshals to/from a TOML string (e.g. "20m").
@@ -324,6 +402,10 @@ func (c *Config) Normalize() {
 	}
 	for _, s := range []*string{
 		&c.UI.Language,
+		&c.Weather.Provider,
+		&c.Weather.Host,
+		&c.Weather.CityCode,
+		&c.Weather.Adcode,
 		&c.Library.Immich.ShareURL,
 		&c.Mqtt.Broker,
 		&c.Mqtt.Username,
@@ -337,6 +419,33 @@ func (c *Config) Normalize() {
 	if c.UI.Language == "" {
 		c.UI.Language = LanguageAuto
 	}
+	// Both Chinese sources are addressed by an opaque numeric code, so accept the
+	// shapes users paste (a whole URL, quotes, stray spaces) and keep the code.
+	c.Weather.Adcode = NormalizeAdcode(c.Weather.Adcode)
+	c.Weather.CityCode = NormalizeCityCode(c.Weather.CityCode)
+	c.Weather.Provider = c.Weather.ResolvedProvider()
+}
+
+// ResolvedProvider pins the provider to a concrete name. Resolving at load time
+// (instead of at fetch time) keeps the running config, the saved config and the
+// settings API describing the same provider, so a no-op save never looks like
+// "restart needed".
+//
+// Inference order preserves historic behaviour:
+//   - an explicit provider always wins (case-insensitively);
+//   - a stored api_key meant OpenWeatherMap before provider existed, so it still does;
+//   - otherwise the keyless default Open-Meteo is used.
+//
+// A provider without its required fields is kept as-is; Validate rejects it and
+// startup skips weather rather than fetching from a half-configured source.
+func (w WeatherConfig) ResolvedProvider() string {
+	if w.Provider != "" {
+		return strings.ToLower(w.Provider)
+	}
+	if w.APIKey != "" {
+		return WeatherProviderOWM
+	}
+	return WeatherProviderOpenMeteo
 }
 
 func loadFile(path string, dst *Config) error {

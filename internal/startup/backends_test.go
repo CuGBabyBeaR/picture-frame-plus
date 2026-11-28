@@ -47,13 +47,23 @@ func TestWeatherEnabled(t *testing.T) {
 		production bool
 		want       bool
 	}{
+		// Legacy configs: an api_key alone still means OpenWeatherMap.
 		{"api key in prod", config.WeatherConfig{APIKey: "k"}, true, true},
 		{"api key in dev", config.WeatherConfig{APIKey: "k"}, false, true},
-		{"configured (lat) in dev uses mock", config.WeatherConfig{Lat: 47.5}, false, true},
-		{"configured (lon) in dev uses mock", config.WeatherConfig{Lon: 19.0}, false, true},
+		// Keyless default: a location is all Open-Meteo needs, in dev and prod.
+		{"location only in prod uses openmeteo", config.WeatherConfig{Lat: 47.5}, true, true},
+		{"location (lon) only in dev uses openmeteo", config.WeatherConfig{Lon: 19.0}, false, true},
 		{"no key, no location in dev disabled", config.WeatherConfig{}, false, false},
-		{"configured but no key in prod disabled", config.WeatherConfig{Lat: 47.5}, true, false},
-		{"no key in prod disabled", config.WeatherConfig{}, true, false},
+		{"no key, no location in prod disabled", config.WeatherConfig{}, true, false},
+		// Explicit providers must be complete.
+		{"mock in dev", config.WeatherConfig{Provider: config.WeatherProviderMock}, false, true},
+		{"mock in prod disabled", config.WeatherConfig{Provider: config.WeatherProviderMock}, true, false},
+		{"qweather without host disabled",
+			config.WeatherConfig{Provider: config.WeatherProviderQWeather, APIKey: "k", Lat: 1, Lon: 2}, true, false},
+		{"sojson without city code disabled",
+			config.WeatherConfig{Provider: config.WeatherProviderSojson}, true, false},
+		{"amap complete",
+			config.WeatherConfig{Provider: config.WeatherProviderAmap, APIKey: "k", Adcode: "110000"}, true, true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -71,12 +81,17 @@ func TestBuildWeatherFetcher(t *testing.T) {
 		weather    config.WeatherConfig
 		production bool
 		wantNil    bool
-		wantOWM    bool // non-nil result: true = real OWM client, false = dev mock
+		wantOWM    bool // non-nil result: true = OpenWeatherMap client
 	}{
 		{"api key uses owm", config.WeatherConfig{APIKey: "k", Units: "metric"}, true, false, true},
-		{"dev with location uses mock", config.WeatherConfig{Lat: 47.5}, false, false, false},
+		{"explicit owm", config.WeatherConfig{Provider: config.WeatherProviderOWM, APIKey: "k"}, true, false, true},
+		{"location uses openmeteo", config.WeatherConfig{Lat: 47.5}, false, false, false},
+		{"explicit openmeteo", config.WeatherConfig{Provider: config.WeatherProviderOpenMeteo, Lat: 1, Lon: 2}, true, false, false},
+		{"dev mock", config.WeatherConfig{Provider: config.WeatherProviderMock}, false, false, false},
 		{"dev without location disables", config.WeatherConfig{}, false, true, false},
-		{"prod without key disables", config.WeatherConfig{Lat: 47.5}, true, true, false},
+		{"prod without location disables", config.WeatherConfig{}, true, true, false},
+		{"qweather without host disables",
+			config.WeatherConfig{Provider: config.WeatherProviderQWeather, APIKey: "k", Lat: 1, Lon: 2}, true, true, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

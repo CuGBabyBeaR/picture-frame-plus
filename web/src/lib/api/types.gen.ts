@@ -86,6 +86,10 @@ export type ConfigMetaBody = {
     log_levels: Array<string> | null;
     sensor_types: Array<string> | null;
     units: Array<string> | null;
+    /**
+     * Weather sources compiled into this build
+     */
+    weather_providers: Array<string> | null;
 };
 
 export type ConfigResponseBody = {
@@ -633,6 +637,10 @@ export type UpdaterDto = {
 
 export type WeatherDto = {
     /**
+     * amap administrative district code, e.g. 110000
+     */
+    adcode: string;
+    /**
      * Write-only; leave blank to keep current
      */
     api_key?: string;
@@ -640,9 +648,21 @@ export type WeatherDto = {
      * true if an API key is stored; set false on PUT to clear
      */
     api_key_set: boolean;
+    /**
+     * sojson 101-prefixed city code, e.g. 101010100
+     */
+    city_code: string;
+    /**
+     * QWeather account-specific API host, e.g. abcdef.re.qweatherapi.com
+     */
+    host: string;
     lat: number;
     lon: number;
     poll_interval: string;
+    /**
+     * Weather source; openmeteo needs no key
+     */
+    provider: 'openmeteo' | 'qweather' | 'amap' | 'sojson' | 'openweathermap' | 'mock';
     retry_interval: string;
     units: 'standard' | 'metric' | 'imperial';
 };
@@ -758,6 +778,10 @@ export type ConfigMetaBodyWritable = {
     log_levels: Array<string> | null;
     sensor_types: Array<string> | null;
     units: Array<string> | null;
+    /**
+     * Weather sources compiled into this build
+     */
+    weather_providers: Array<string> | null;
 };
 
 export type ConfigResponseBodyWritable = {

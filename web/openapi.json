@@ -235,6 +235,16 @@
               "array",
               "null"
             ]
+          },
+          "weather_providers": {
+            "description": "Weather sources compiled into this build",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -243,6 +253,7 @@
           "units",
           "backends",
           "languages",
+          "weather_providers",
           "sensor_types",
           "address_types",
           "log_levels"
@@ -1467,6 +1478,10 @@
       "WeatherDTO": {
         "additionalProperties": false,
         "properties": {
+          "adcode": {
+            "description": "amap administrative district code, e.g. 110000",
+            "type": "string"
+          },
           "api_key": {
             "description": "Write-only; leave blank to keep current",
             "type": "string"
@@ -1474,6 +1489,14 @@
           "api_key_set": {
             "description": "true if an API key is stored; set false on PUT to clear",
             "type": "boolean"
+          },
+          "city_code": {
+            "description": "sojson 101-prefixed city code, e.g. 101010100",
+            "type": "string"
+          },
+          "host": {
+            "description": "QWeather account-specific API host, e.g. abcdef.re.qweatherapi.com",
+            "type": "string"
           },
           "lat": {
             "format": "double",
@@ -1484,6 +1507,18 @@
             "type": "number"
           },
           "poll_interval": {
+            "type": "string"
+          },
+          "provider": {
+            "description": "Weather source; openmeteo needs no key",
+            "enum": [
+              "openmeteo",
+              "qweather",
+              "amap",
+              "sojson",
+              "openweathermap",
+              "mock"
+            ],
             "type": "string"
           },
           "retry_interval": {
@@ -1499,7 +1534,11 @@
           }
         },
         "required": [
+          "provider",
           "api_key_set",
+          "host",
+          "city_code",
+          "adcode",
           "lat",
           "lon",
           "poll_interval",

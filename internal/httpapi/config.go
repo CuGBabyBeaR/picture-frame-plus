@@ -114,14 +114,15 @@ func (s *server) registerConfigRoutes(api huma.API) {
 		Summary:     "Get configuration metadata (enum values for UI selects)",
 	}, func(_ context.Context, _ *struct{}) (*getConfigMetaOutput, error) {
 		return &getConfigMetaOutput{Body: ConfigMetaBody{
-			Decoders:     sensors.DecoderNames(),
-			Kinds:        []string{"temperature", "humidity", "motion"},
-			Units:        []string{"standard", "metric", "imperial"},
-			Backends:     []string{config.BackendFS, config.BackendImmich},
-			Languages:    config.Languages(),
-			SensorTypes:  []string{"ble", "mqtt-subscriber", "mock"},
-			AddressTypes: []string{"random", "public"},
-			LogLevels:    []string{"debug", "info", "warn", "error"},
+			Decoders:         sensors.DecoderNames(),
+			Kinds:            []string{"temperature", "humidity", "motion"},
+			Units:            []string{"standard", "metric", "imperial"},
+			Backends:         []string{config.BackendFS, config.BackendImmich},
+			Languages:        config.Languages(),
+			WeatherProviders: config.WeatherProviders(),
+			SensorTypes:      []string{"ble", "mqtt-subscriber", "mock"},
+			AddressTypes:     []string{"random", "public"},
+			LogLevels:        []string{"debug", "info", "warn", "error"},
 		}}, nil
 	})
 

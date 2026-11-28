@@ -114,6 +114,71 @@ func TestRunPublishesEmptyOnFetchError(t *testing.T) {
 	})
 }
 
+func TestRunKeepsLastReadingOnTransientError(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		bus := state.NewBus()
+		ch, unsub := bus.Subscribe()
+		defer unsub()
+
+		f := &stubFetcher{payload: state.WeatherPayload{IconCode: "10d", Temp: 12.5}}
+		p := weather.New(testutil.NopLogger(), f, bus, time.Minute, 30*time.Second)
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go p.Run(ctx)
+
+		synctest.Wait()
+		if e := <-ch; e.Payload.(state.WeatherPayload).Temp != 12.5 {
+			t.Fatalf("expected the first reading, got %+v", e.Payload)
+		}
+
+		f.set(state.WeatherPayload{}, errors.New("boom"))
+		time.Sleep(30 * time.Second) // the first retry after the initial failure
+		synctest.Wait()
+
+		select {
+		case e := <-ch:
+			t.Fatalf("a transient failure must keep the last reading, got %+v", e.Payload)
+		default:
+		}
+	})
+}
+
+func TestRunClearsReadingAfterProlongedFailure(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		bus := state.NewBus()
+		ch, unsub := bus.Subscribe()
+		defer unsub()
+
+		f := &stubFetcher{payload: state.WeatherPayload{IconCode: "01d", Temp: 20}}
+		p := weather.New(testutil.NopLogger(), f, bus, time.Minute, time.Minute)
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go p.Run(ctx)
+
+		synctest.Wait()
+		if e := <-ch; e.Payload.(state.WeatherPayload).Temp != 20 {
+			t.Fatalf("expected the first reading, got %+v", e.Payload)
+		}
+
+		// Seven failures in a row (maxStaleFailures + 1) mean the frame is offline,
+		// not that a provider hiccuped: the overlay must stop showing the old value.
+		f.set(state.WeatherPayload{}, errors.New("offline"))
+		time.Sleep(7 * time.Minute)
+		synctest.Wait()
+
+		select {
+		case e := <-ch:
+			if w := e.Payload.(state.WeatherPayload); w.IconCode != "" {
+				t.Fatalf("expected the overlay to be cleared, got %+v", w)
+			}
+		default:
+			t.Fatal("expected a clearing event after a long outage")
+		}
+	})
+}
+
 func TestRunStopsOnContextCancel(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		bus := state.NewBus()

@@ -48,7 +48,11 @@ const sampleConfig = {
 	},
 	sensors: null,
 	weather: {
+		provider: 'openmeteo' as const,
 		api_key_set: false,
+		host: '',
+		city_code: '',
+		adcode: '',
 		lat: 0,
 		lon: 0,
 		poll_interval: '10m',

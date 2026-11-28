@@ -30,3 +30,11 @@ body {
 @utility reveal {
 	@apply transition duration-500 motion-safe:starting:translate-y-2 motion-safe:starting:opacity-0;
 }
+
+/* Skeleton sizes .select from line-height alone, so it lands a few pixels
+   shorter than an .input in the next row and its text looks pinched. Pin the
+   block size to the text field's box (16px line + 7px/7px padding + 4px of
+   leading a text field keeps) so mixed rows line up on every platform. */
+.select {
+	min-block-size: calc(var(--field-size) + var(--spacing) * 4.5);
+}

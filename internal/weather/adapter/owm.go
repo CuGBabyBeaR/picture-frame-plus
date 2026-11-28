@@ -4,6 +4,7 @@ package adapter
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,7 +12,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/MateEke/picture-frame/internal/config"
 	"github.com/MateEke/picture-frame/internal/state"
+	"github.com/MateEke/picture-frame/internal/weather"
 )
 
 const (
@@ -19,6 +22,23 @@ const (
 	defaultUnits   = "metric"
 	requestTimeout = 15 * time.Second
 )
+
+func init() {
+	weather.Register(config.WeatherProviderOWM, newOWM)
+}
+
+// newOWM is the registry factory: OpenWeatherMap is the only provider kept for
+// backwards compatibility with configs that predate [weather].provider.
+func newOWM(cfg config.WeatherConfig, deps weather.Deps) (weather.Fetcher, error) {
+	if cfg.APIKey == "" {
+		return nil, errors.New("api_key required")
+	}
+	o := NewOWM(cfg.APIKey, cfg.Lat, cfg.Lon, cfg.Units)
+	if deps.Client != nil {
+		o.client = deps.Client
+	}
+	return o, nil
+}
 
 // OWM fetches current conditions from OpenWeatherMap.
 type OWM struct {

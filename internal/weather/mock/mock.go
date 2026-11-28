@@ -4,8 +4,16 @@ package mock
 import (
 	"context"
 
+	"github.com/MateEke/picture-frame/internal/config"
 	"github.com/MateEke/picture-frame/internal/state"
+	"github.com/MateEke/picture-frame/internal/weather"
 )
+
+func init() {
+	weather.Register(config.WeatherProviderMock, func(config.WeatherConfig, weather.Deps) (weather.Fetcher, error) {
+		return NewDefault(), nil
+	})
+}
 
 // Fetcher returns a fixed payload on every Fetch.
 type Fetcher struct {

@@ -137,8 +137,12 @@ describe('settings utils', () => {
 				},
 				sensors: [],
 				weather: {
+					provider: 'openmeteo',
 					api_key: '',
 					api_key_set: false,
+					host: '',
+					city_code: '',
+					adcode: '',
 					lat: 0,
 					lon: 0,
 					poll_interval: '10m',
@@ -185,6 +189,7 @@ describe('settings utils', () => {
 				units: [],
 				backends: [],
 				languages: [],
+				weather_providers: [],
 				sensor_types: [],
 				address_types: [],
 				log_levels: []

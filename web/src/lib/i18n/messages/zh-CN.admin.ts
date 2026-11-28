@@ -54,7 +54,8 @@ const zhCNAdmin = {
 	'admin.settings.essentials.blankAfter': '空闲时关闭屏幕',
 	'admin.settings.essentials.blankAfterHelp': '屏幕关闭后，有人经过会被动作传感器唤醒。',
 	'admin.settings.essentials.never': '永不',
-	'admin.settings.essentials.motionHint': '需要先配置动作传感器才能启用息屏，否则息屏后无法自动亮起。',
+	'admin.settings.essentials.motionHint':
+		'需要先配置动作传感器才能启用息屏，否则息屏后无法自动亮起。',
 	'admin.settings.essentials.interfaceLanguage': '界面语言',
 	'admin.settings.essentials.clockLanguage': '时钟语言',
 	'admin.settings.essentials.clockLanguageHelp': '相框上日期与时间的显示格式。',
@@ -97,8 +98,7 @@ const zhCNAdmin = {
 	'admin.settings.saving': '保存中…',
 
 	'admin.settings.display.backend': '后端',
-	'admin.settings.display.backendHelp':
-		'wlopm（默认）通过合成器开关面板；vcgencmd 是旧版路径。',
+	'admin.settings.display.backendHelp': 'wlopm（默认）通过合成器开关面板；vcgencmd 是旧版路径。',
 	'admin.settings.display.output': 'Wayland 输出',
 	'admin.settings.display.outputHelp':
 		'显示接口名称，例如 HDMI-A-1。可选择已连接的显示器，也可手动输入。',
@@ -109,8 +109,7 @@ const zhCNAdmin = {
 	'admin.settings.display.rotationLeft': '竖屏，向左旋转（90°）',
 	'admin.settings.display.rotationUpsideDown': '倒置（180°）',
 	'admin.settings.display.rotationRight': '竖屏，向右旋转（270°）',
-	'admin.settings.display.rotationHint':
-		'屏幕旋转需要更新安装脚本，请重新运行安装脚本以启用。',
+	'admin.settings.display.rotationHint': '屏幕旋转需要更新安装脚本，请重新运行安装脚本以启用。',
 
 	'admin.settings.library.backend': '后端',
 	'admin.settings.library.backendHelp':
@@ -124,8 +123,33 @@ const zhCNAdmin = {
 	'admin.settings.library.noPassword': '未设置密码',
 	'admin.settings.library.syncInterval': '同步间隔',
 
-	'admin.settings.weather.apiKey': 'OpenWeatherMap API Key',
+	'admin.settings.weather.provider': '数据来源',
+	// 下拉框里显示的名字：裸的 provider id（sojson、amap）对普通用户没有意义。
+	'admin.settings.weather.providerName.openmeteo': 'Open-Meteo（免密钥）',
+	'admin.settings.weather.providerName.qweather': '和风天气（QWeather）',
+	'admin.settings.weather.providerName.amap': '高德天气（AMap）',
+	'admin.settings.weather.providerName.sojson': 'sojson 天气（第三方）',
+	'admin.settings.weather.providerName.openweathermap': 'OpenWeatherMap',
+	'admin.settings.weather.providerName.mock': '模拟数据（仅开发用）',
+	'admin.settings.weather.providerHelp.openmeteo': '无需 API Key，使用下方经纬度。',
+	'admin.settings.weather.providerHelp.qweather':
+		'需要账号专属的 API Host 与 Key，公共域名会被拒绝。',
+	'admin.settings.weather.providerHelp.amap': '需要「Web 服务」类型的 Key 与行政区划代码。',
+	'admin.settings.weather.providerHelp.sojson': '第三方聚合源，明文 HTTP。免费，但可能随时失效。',
+	'admin.settings.weather.providerHelp.openweathermap': '需要 API Key，保留给已在使用的部署。',
+	'admin.settings.weather.providerHelp.mock': '仅开发用：固定读数，不访问网络。',
+	'admin.settings.weather.apiKey': 'API Key',
 	'admin.settings.weather.keyRemoved': '保存后 API Key 将被清除。',
+	'admin.settings.weather.host': 'API Host',
+	'admin.settings.weather.hostHelp': '账号专属的和风 API Host，例如 abcdef.re.qweatherapi.com。',
+	'admin.settings.weather.cityCode': '城市代码',
+	'admin.settings.weather.cityCodeHelp':
+		'101 开头的九位编码，例如 101010100；直接粘贴天气网城市页的网址也可以，代码会自动提取。',
+	'admin.settings.weather.cityCodeLink': '查询城市代码',
+	'admin.settings.weather.adcode': '行政区划代码或地名',
+	'admin.settings.weather.adcodeHelp':
+		'六位编码（例如 450100），也可填地名（例如 南宁），由相框自动解析；粘贴含该代码的网址同样可以。',
+	'admin.settings.weather.adcodeLink': '查询行政区划代码',
 	'admin.settings.weather.latitude': '纬度',
 	'admin.settings.weather.longitude': '经度',
 	'admin.settings.weather.pollInterval': '拉取间隔',
@@ -161,8 +185,7 @@ const zhCNAdmin = {
 	'admin.settings.sensors.addTitle': '添加传感器',
 	'admin.settings.sensors.editTitle': '编辑传感器',
 	'admin.settings.sensors.idInUse': 'ID“{id}”已被使用',
-	'admin.settings.sensors.roleKindConflict':
-		'角色“{role}”已经有来自传感器“{id}”的“{kind}”读数',
+	'admin.settings.sensors.roleKindConflict': '角色“{role}”已经有来自传感器“{id}”的“{kind}”读数',
 	'admin.settings.sensors.typeBle': '蓝牙',
 	'admin.settings.sensors.typeMqtt': 'MQTT',
 	'admin.settings.sensors.typeMock': '模拟',
@@ -182,8 +205,7 @@ const zhCNAdmin = {
 	'admin.settings.mqttSensor.parser': '解析器',
 	'admin.settings.mqttSensor.parserHelp': '如何把消息载荷解析成数值。',
 	'admin.settings.mqttSensor.jsonField': 'JSON 字段',
-	'admin.settings.mqttSensor.jsonFieldHelp':
-		'按点号路径取值，例如 main.temp。留空则使用原始载荷。',
+	'admin.settings.mqttSensor.jsonFieldHelp': '按点号路径取值，例如 main.temp。留空则使用原始载荷。',
 
 	'admin.settings.mock.readings': '读数',
 	'admin.settings.mock.kind': '类型',
@@ -422,6 +444,14 @@ const zhCNAdmin = {
 	'validation.fieldRequiredBridge': '启用桥接时必须填写{label}。',
 	'validation.issueSensor': '传感器 {id}：{msg}',
 	'validation.issueSchedule': '息屏计划：{msg}',
+	'validation.weatherProviderUnknown': '不支持的数据来源「{provider}」',
+	'validation.weatherLocation': '和风天气需要填写经纬度',
+	'validation.weatherApiKey': '{provider} 需要填写 API Key',
+	'validation.weatherHost': '和风天气需要填写 API Host',
+	'validation.weatherCityCode': 'sojson 需要填写城市代码',
+	'validation.weatherCityCodeFormat': 'sojson 需要 101 开头的九位城市代码，例如 101010100',
+	'validation.weatherAdcode': '高德需要填写行政区划代码或地名',
+	'validation.weatherAdcodeFormat': '“{value}” 不是六位行政区划代码，请填如 450100，或直接填地名',
 	'validation.issueWeather': '天气：{msg}',
 	'validation.issueLibraryShareUrl': '照片库：使用 Immich 后端时必须填写共享链接。',
 	'validation.issueMqttBrokerRequired': 'Home Assistant：必须填写 Broker。',
