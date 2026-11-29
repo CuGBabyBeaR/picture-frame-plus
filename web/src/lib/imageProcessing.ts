@@ -1,4 +1,4 @@
-const MAX_EDGE = 1920; // long-edge cap (Full HD)
+export const MAX_EDGE = 1920; // long-edge cap (Full HD); also the synced-image default
 const JPEG_QUALITY = 0.85;
 
 // Downscale-only fit within maxEdge, preserving aspect.

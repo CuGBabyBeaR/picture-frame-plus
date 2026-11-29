@@ -184,7 +184,13 @@ func run() error {
 		}
 	}()
 
-	librarySyncer, err := startLibrarySyncer(ctx, log, cfg, lib, imagesRoot, slides, aspectStore)
+	// Kiosk heartbeat watchdog: on loss, exit (→ systemd restart) in prod, no-op in dev.
+	// Created before the syncer so the first sync can wait for the kiosk's first paint.
+	kioskWatch := kioskwatch.New(log, 5*time.Minute, kioskTimeoutFunc(production, log))
+	go kioskWatch.Run(ctx)
+
+	librarySyncer, err := startLibrarySyncer(ctx, log, cfg, lib, imagesRoot, slides, aspectStore,
+		kioskGate{watch: kioskWatch, limit: 2 * time.Minute})
 	if err != nil {
 		return fmt.Errorf("start library syncer: %w", err)
 	}
@@ -201,10 +207,6 @@ func run() error {
 		weatherPoller = weather.New(log, fetcher, bus, cfg.Weather.PollInterval.Duration, cfg.Weather.RetryInterval.Duration)
 		go weatherPoller.Run(ctx)
 	}
-
-	// Kiosk heartbeat watchdog: on loss, exit (→ systemd restart) in prod, no-op in dev.
-	kioskWatch := kioskwatch.New(log, 5*time.Minute, kioskTimeoutFunc(production, log))
-	go kioskWatch.Run(ctx)
 
 	// If we booted into a just-applied binary, commit it the moment the kiosk renders the
 	// new frontend (first heartbeat); if that never comes within the window, exit so

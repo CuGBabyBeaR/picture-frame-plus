@@ -368,6 +368,24 @@ test.describe('settings', () => {
 		await expect(settings.save).toBeEnabled();
 	});
 
+	test('webdav backend reveals connection fields and requires a http(s) URL', async ({
+		settings
+	}) => {
+		await settings.openSection('library');
+		await settings.libraryBackend.selectOption('webdav');
+		await expect(settings.libraryWebdavUrl).toBeVisible();
+		await expect(settings.libraryWebdavUsername).toBeVisible();
+		await expect(settings.libraryWebdavSubdir).toBeVisible();
+		await expect(settings.save).toBeDisabled();
+
+		// The scheme check mirrors the Go validator, so a typo never reaches the server.
+		await settings.libraryWebdavUrl.fill('ftp://nas/photos');
+		await expect(settings.save).toBeDisabled();
+
+		await settings.libraryWebdavUrl.fill('https://nas.example.com/dav/Photos');
+		await expect(settings.save).toBeEnabled();
+	});
+
 	test('mqtt bridge needs a broker, then reveals HA fields that are required', async ({
 		settings
 	}) => {

@@ -91,9 +91,15 @@ its own Wi-Fi hotspot with no internet, its clock can be wrong and so can the sc
 
 ## Language and labels
 
-**Language** sets the locale the frame formats with, both the date wording and the 12- or
-24-hour clock (`display.locale`, American English by default). It changes the frame, not the
-admin interface.
+**Interface language** sets the language of the admin pages and of the text on the frame
+(`ui.language`). The default, **Match browser**, follows the browser the page is opened in and
+falls back to English; picking English or 简体中文 pins it. The change applies immediately and is
+saved with the rest of the settings, so a reload or another browser keeps it.
+
+**Clock language** sets the locale the date wording and the 12- or 24-hour clock use
+(`display.locale`, American English by default). It is independent of the interface language:
+you can read the admin in Chinese while the frame keeps an English date format, or the other way
+round.
 
 **Time zone** sets the zone the clock and date follow (`display.timezone`). Left as **Browser
 default** it uses the frame device's own zone, which is right for most setups. Pick an IANA zone,

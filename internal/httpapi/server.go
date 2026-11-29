@@ -96,7 +96,7 @@ type Config struct {
 	// Planner rebuilds slide plans and receives the kiosk's screen aspect; nil in
 	// tests/dev that don't exercise split-screen.
 	Planner SlidePlanner
-	// Backend is the active library backend, e.g. "fs" or "immich".
+	// Backend is the active library backend, e.g. "fs", "immich" or "localdir".
 	Backend string
 	// Syncer is non-nil for remote backends; exposes sync status to the UI.
 	Syncer SyncerStatus

@@ -123,8 +123,33 @@ type SlideshowDTO struct {
 
 // LibraryDTO maps config.LibraryConfig.
 type LibraryDTO struct {
-	Backend string           `json:"backend" enum:"fs,immich"`
-	Immich  ImmichLibraryDTO `json:"immich"`
+	Backend string `json:"backend" enum:"fs,immich,localdir,webdav"`
+	// DownscaleMaxEdge caps the long edge of images pulled from a remote album;
+	// 0 keeps originals. Uploads are already compressed in the browser.
+	DownscaleMaxEdge int                `json:"downscale_max_edge" minimum:"0" maximum:"8192" doc:"Long edge cap in pixels for synced images; 0 keeps originals"`
+	Immich           ImmichLibraryDTO   `json:"immich"`
+	LocalDir         LocalDirLibraryDTO `json:"localdir"`
+	WebDAV           WebDAVLibraryDTO   `json:"webdav"`
+}
+
+// LocalDirLibraryDTO maps config.LocalDirLibraryConfig: a folder already mounted
+// by the OS, typically an SMB/NFS share.
+type LocalDirLibraryDTO struct {
+	Dir       string `json:"dir" doc:"Folder to scan, e.g. /mnt/nas/Photos (mount the share first)"`
+	Recursive bool   `json:"recursive" doc:"Walk subdirectories"`
+	// 0 is accepted and read as "unchanged": a client built before this backend
+	// existed omits the field, and must still be able to save the rest.
+	MaxDepth int `json:"max_depth" minimum:"0" maximum:"32" doc:"Deepest subdirectory level to enter (0 = keep current)"`
+}
+
+// WebDAVLibraryDTO maps config.WebDAVLibraryConfig with the password as
+// write-only, mirroring the Immich share password.
+type WebDAVLibraryDTO struct {
+	URL         string `json:"url" doc:"WebDAV collection URL, e.g. https://nas.example.com/dav/Photos"`
+	Username    string `json:"username"`
+	Password    string `json:"password,omitempty" doc:"Write-only; leave blank to keep current"`
+	PasswordSet bool   `json:"password_set" doc:"true if a password is stored; set false on PUT to clear"`
+	Subdir      string `json:"subdir" doc:"Optional folder below the URL, e.g. 2024"`
 }
 
 // ImmichLibraryDTO maps config.ImmichLibraryConfig with the password as write-only.
@@ -230,11 +255,23 @@ func toDTO(cfg config.Config) ConfigDTO {
 			ImagesDir:   cfg.Slideshow.ImagesDir,
 		},
 		Library: LibraryDTO{
-			Backend: cfg.Library.Backend,
+			Backend:          cfg.Library.Backend,
+			DownscaleMaxEdge: cfg.Library.DownscaleMaxEdge,
 			Immich: ImmichLibraryDTO{
 				ShareURL:         cfg.Library.Immich.ShareURL,
 				SharePasswordSet: cfg.Library.Immich.SharePassword != "",
 				SyncInterval:     durString(cfg.Library.Immich.SyncInterval.Duration),
+			},
+			LocalDir: LocalDirLibraryDTO{
+				Dir:       cfg.Library.LocalDir.Dir,
+				Recursive: cfg.Library.LocalDir.Recursive,
+				MaxDepth:  cfg.Library.LocalDir.MaxDepth,
+			},
+			WebDAV: WebDAVLibraryDTO{
+				URL:         cfg.Library.WebDAV.URL,
+				Username:    cfg.Library.WebDAV.Username,
+				PasswordSet: cfg.Library.WebDAV.Password != "",
+				Subdir:      cfg.Library.WebDAV.Subdir,
 			},
 		},
 		Sensors: sensors,
@@ -384,6 +421,7 @@ func applySlideshowDTO(dst *config.SlideshowConfig, dto SlideshowDTO) error {
 
 func applyLibraryDTO(dst *config.LibraryConfig, dto LibraryDTO) error {
 	dst.Backend = dto.Backend
+	dst.DownscaleMaxEdge = dto.DownscaleMaxEdge
 	dst.Immich.ShareURL = dto.Immich.ShareURL
 	dst.Immich.SharePassword = applySecret(dst.Immich.SharePassword, dto.Immich.SharePassword, dto.Immich.SharePasswordSet)
 	syncInterval, err := parseDuration(dto.Immich.SyncInterval, "library.immich.sync_interval")
@@ -391,6 +429,23 @@ func applyLibraryDTO(dst *config.LibraryConfig, dto LibraryDTO) error {
 		return err
 	}
 	dst.Immich.SyncInterval = syncInterval
+	dst.LocalDir.Dir = strings.TrimSpace(dto.LocalDir.Dir)
+	dst.LocalDir.Recursive = dto.LocalDir.Recursive
+	// 0 means the client does not know this field (an older UI has no localdir
+	// block), so keep the current depth instead of storing an invalid one.
+	if dto.LocalDir.MaxDepth > 0 {
+		dst.LocalDir.MaxDepth = dto.LocalDir.MaxDepth
+	}
+	dst.WebDAV.URL = strings.TrimSpace(dto.WebDAV.URL)
+	dst.WebDAV.Username = strings.TrimSpace(dto.WebDAV.Username)
+	dst.WebDAV.Subdir = strings.TrimSpace(dto.WebDAV.Subdir)
+	// Same write-only contract as the share password: an empty password keeps
+	// the stored one, and only an explicit password_set=false clears it. A block
+	// that is empty in every field comes from a client built before this backend
+	// existed, so it must not wipe a stored credential.
+	if dto.WebDAV.Password != "" || dto.WebDAV.PasswordSet || webdavBlockPresent(dto.WebDAV) {
+		dst.WebDAV.Password = applySecret(dst.WebDAV.Password, dto.WebDAV.Password, dto.WebDAV.PasswordSet)
+	}
 	return nil
 }
 
@@ -487,6 +542,11 @@ func applyMqttDTO(dst *config.MqttConfig, dto MqttDTO) error {
 	}
 	dst.Bridge.StaleAfter = staleAfter
 	return nil
+}
+
+// webdavBlockPresent reports whether the client sent any WebDAV field at all.
+func webdavBlockPresent(d WebDAVLibraryDTO) bool {
+	return d.URL != "" || d.Username != "" || d.Subdir != ""
 }
 
 // applySecret returns the secret to store: the incoming value if non-empty, the

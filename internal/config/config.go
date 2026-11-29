@@ -74,16 +74,30 @@ type UpdaterConfig struct {
 // Known library backend names. Use these instead of string literals when
 // branching on the active backend.
 const (
-	BackendFS     = "fs"
-	BackendImmich = "immich"
+	BackendFS       = "fs"
+	BackendImmich   = "immich"
+	BackendLocalDir = "localdir"
+	BackendWebDAV   = "webdav"
 )
 
+// DefaultDownscaleMaxEdge reuses MAX_EDGE from web/src/lib/imageProcessing.ts:
+// browser uploads have always been capped at 1920 (Full HD), so synced images
+// keep the same long edge instead of inventing a second number. Anything above
+// that only buys decode time on a single-core Pi while the slideshow runs.
+const DefaultDownscaleMaxEdge = 1920
+
 // LibraryConfig selects the image library backend. "fs" reads local uploads
-// from Slideshow.ImagesDir; "immich" syncs from a shared Immich album into
-// Slideshow.ImagesDir/immich/.
+// from Slideshow.ImagesDir; the other backends sync into
+// Slideshow.ImagesDir/<backend>/ and make the Images page read-only.
 type LibraryConfig struct {
-	Backend string              `toml:"backend"` // BackendFS (default) | BackendImmich
-	Immich  ImmichLibraryConfig `toml:"immich"`
+	Backend string `toml:"backend"` // BackendFS (default) | BackendImmich | BackendLocalDir | BackendWebDAV
+	// DownscaleMaxEdge caps the long edge (in pixels) of every image pulled from
+	// a remote album; 0 keeps originals untouched. Uploads are already bounded by
+	// the browser before they reach the frame, so this applies to synced sources.
+	DownscaleMaxEdge int                   `toml:"downscale_max_edge"`
+	Immich           ImmichLibraryConfig   `toml:"immich"`
+	LocalDir         LocalDirLibraryConfig `toml:"localdir"`
+	WebDAV           WebDAVLibraryConfig   `toml:"webdav"`
 }
 
 // ImmichLibraryConfig configures the Immich shared-link backend.
@@ -91,6 +105,25 @@ type ImmichLibraryConfig struct {
 	ShareURL      string   `toml:"share_url"`
 	SharePassword string   `toml:"share_password"`
 	SyncInterval  Duration `toml:"sync_interval"`
+}
+
+// LocalDirLibraryConfig configures the mounted-folder backend: an SMB/NFS share
+// mounted by the OS, scanned in place. No NAS vendor API is involved.
+type LocalDirLibraryConfig struct {
+	Dir       string `toml:"dir"`       // folder to scan, e.g. /mnt/nas/Photos
+	Recursive bool   `toml:"recursive"` // walk subdirectories (default true)
+	MaxDepth  int    `toml:"max_depth"` // deepest subdirectory level (default 4)
+}
+
+// WebDAVLibraryConfig configures the WebDAV backend: any standards-compliant
+// collection (Nextcloud, Synology/WebDAV Server, rclone serve, …) reached over
+// HTTP. Unlike localdir nothing has to be mounted first, so the frame can read
+// a share it cannot mount itself — at the cost of downloading every photo.
+type WebDAVLibraryConfig struct {
+	URL      string `toml:"url"`      // collection URL, e.g. https://nas.example.com/remote.php/dav/files/me/Photos
+	Username string `toml:"username"` // basic auth; empty for anonymous collections
+	Password string `toml:"password"` // basic auth secret; write-only over the API
+	Subdir   string `toml:"subdir"`   // optional folder below URL, e.g. "2024"
 }
 
 // MqttConfig is the broker connection shared by bridge and subscriber sources.
@@ -347,8 +380,10 @@ func defaults() Config {
 			PairThreshold: DefaultPairThreshold,
 		},
 		Library: LibraryConfig{
-			Backend: BackendFS,
-			Immich:  ImmichLibraryConfig{SyncInterval: Duration{15 * time.Minute}},
+			Backend:          BackendFS,
+			DownscaleMaxEdge: DefaultDownscaleMaxEdge,
+			Immich:           ImmichLibraryConfig{SyncInterval: Duration{15 * time.Minute}},
+			LocalDir:         LocalDirLibraryConfig{Recursive: true, MaxDepth: 4},
 		},
 		Weather: WeatherConfig{
 			PollInterval:  Duration{10 * time.Minute},
@@ -407,6 +442,10 @@ func (c *Config) Normalize() {
 		&c.Weather.CityCode,
 		&c.Weather.Adcode,
 		&c.Library.Immich.ShareURL,
+		&c.Library.LocalDir.Dir,
+		&c.Library.WebDAV.URL,
+		&c.Library.WebDAV.Username,
+		&c.Library.WebDAV.Subdir,
 		&c.Mqtt.Broker,
 		&c.Mqtt.Username,
 		&c.Mqtt.ClientID,
@@ -418,6 +457,12 @@ func (c *Config) Normalize() {
 	}
 	if c.UI.Language == "" {
 		c.UI.Language = LanguageAuto
+	}
+	// A depth of 0 means "not configured": an older client saving the config has
+	// no localdir block at all. Restore the default instead of failing validation
+	// on the next boot, so the fs/immich backends keep working unchanged.
+	if c.Library.LocalDir.MaxDepth <= 0 {
+		c.Library.LocalDir.MaxDepth = def.Library.LocalDir.MaxDepth
 	}
 	// Both Chinese sources are addressed by an opaque numeric code, so accept the
 	// shapes users paste (a whole URL, quotes, stray spaces) and keep the code.

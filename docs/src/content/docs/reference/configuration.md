@@ -22,6 +22,14 @@ duration strings, such as `500ms`, `120s`, `10m`, or `2h`.
 | `log_level`         | string | `info`  | Logging verbosity: `debug`, `info`, `warn`, or `error`. **(live)**                             |
 | `bluetooth_adapter` | string | `hci0`  | HCI device for Bluetooth [sensors](/manual/sensors/).                                          |
 
+## `[ui]`
+
+| Key        | Type   | Default | Description                                                                                                     |
+| ---------- | ------ | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `language` | string | `auto`  | Interface language for the admin pages and the frame: `auto` (follow the browser), `en`, or `zh-CN`. **(live)** |
+
+Independent of `display.locale`, which formats the clock and date on the frame.
+
 ## `[display]`
 
 See [Slideshow & display](/manual/slideshow-display/).
@@ -70,9 +78,10 @@ value skips that half; the two can't be equal. **(live)**
 
 See [Photos](/manual/photos/).
 
-| Key       | Type   | Default | Description                                                        |
-| --------- | ------ | ------- | ------------------------------------------------------------------ |
-| `backend` | string | `fs`    | `fs` for local uploads, or `immich` to sync a shared Immich album. |
+| Key                  | Type    | Default | Description                                                                                                          |
+| -------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `backend`            | string  | `fs`    | `fs` for local uploads, `immich`, `localdir` (a folder mounted on the frame), or `webdav`. |
+| `downscale_max_edge` | integer | `1920`  | Long edge (pixels) every synced image is reduced to; matches the Full HD cap the browser applies to uploads. `0` keeps originals. |
 
 ### `[library.immich]`
 
@@ -83,6 +92,32 @@ Used only when `backend = "immich"`.
 | `share_url`      | string   | (empty) | Immich shared-album link, `/share/<key>` or `/s/<slug>`. Required.       |
 | `share_password` | string   | (empty) | Share password, exchanged for a session token on Immich 2.6.0 and newer. |
 | `sync_interval`  | duration | `15m`   | How often to reconcile with the album.                                   |
+
+### `[library.localdir]`
+
+Used only when `backend = "localdir"`. The folder is read in place, so mount the SMB/NFS share
+with the OS first; the frame never writes back to it. Every 15 minutes the folder is rescanned and
+new, changed and deleted files are reconciled.
+
+| Key         | Type    | Default | Description                                                                        |
+| ----------- | ------- | ------- | ---------------------------------------------------------------------------------- |
+| `dir`       | string  | (empty) | Folder to scan, e.g. `/mnt/nas/Photos`. Required.                                  |
+| `recursive` | boolean | `true`  | Walk subfolders.                                                                   |
+| `max_depth` | integer | `4`     | How many folder levels below `dir` to enter (1–32). `0` on save keeps the current. |
+
+### `[library.webdav]`
+
+Used only when `backend = "webdav"`. Reads a WebDAV collection over HTTP, for a NAS that
+offers WebDAV but cannot be mounted by the frame. Every photo is downloaded and reduced to
+`downscale_max_edge`, so the first sync of a large collection takes a while; later syncs only
+fetch what changed.
+
+| Key        | Type   | Default | Description                                                                        |
+| ---------- | ------ | ------- | ---------------------------------------------------------------------------------- |
+| `url`      | string | (empty) | Collection URL, e.g. `https://nas.example.com/dav/Photos`. Required, http(s) only.  |
+| `username` | string | (empty) | Basic-auth user. Leave empty for an anonymous collection.                          |
+| `password` | string | (empty) | Basic-auth password, write-only over the API. Use https: basic auth is not encrypted. |
+| `subdir`   | string | (empty) | Optional folder below `url`, e.g. `2024`.                                          |
 
 ## `[[sensor]]`
 

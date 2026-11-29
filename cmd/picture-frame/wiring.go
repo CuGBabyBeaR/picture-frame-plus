@@ -15,6 +15,8 @@ import (
 	"github.com/MateEke/picture-frame/internal/kioskwatch"
 	"github.com/MateEke/picture-frame/internal/library"
 	"github.com/MateEke/picture-frame/internal/library/adapter/immich"
+	"github.com/MateEke/picture-frame/internal/library/adapter/localdir"
+	"github.com/MateEke/picture-frame/internal/library/adapter/webdav"
 	"github.com/MateEke/picture-frame/internal/slideplan"
 	"github.com/MateEke/picture-frame/internal/slideshow"
 	"github.com/MateEke/picture-frame/internal/startup"
@@ -110,31 +112,99 @@ func libraryBackend(cfg *config.Config) string {
 }
 
 func libraryDir(cfg *config.Config) string {
-	if libraryBackend(cfg) == config.BackendImmich {
-		return filepath.Join(cfg.Slideshow.ImagesDir, config.BackendImmich)
+	// Each synced backend owns a subdirectory, so switching back to fs leaves the
+	// remote cache intact instead of mixing it with uploads.
+	if b := libraryBackend(cfg); b != config.BackendFS {
+		return filepath.Join(cfg.Slideshow.ImagesDir, b)
 	}
 	return cfg.Slideshow.ImagesDir
 }
 
+// scanSyncInterval paces the backends that only enumerate metadata (a mounted
+// folder, a WebDAV listing). Both are cheap next to an album download, and 15m
+// matches the Immich default.
+const scanSyncInterval = 15 * time.Minute
+
+// kioskGate holds the first sync until the kiosk has reported in. The cap keeps a
+// frame whose browser is wedged (or absent) from never syncing at all; it is
+// longer than a normal boot paint and shorter than the heartbeat timeout.
+type kioskGate struct {
+	watch *kioskwatch.Watch
+	limit time.Duration
+}
+
+func (g kioskGate) WaitReady(ctx context.Context) {
+	select {
+	case <-g.watch.Ready():
+	case <-time.After(g.limit):
+	case <-ctx.Done():
+	}
+}
+
 // startLibrarySyncer starts the remote-backend syncer in a goroutine when one
 // is configured and returns it for status exposure. fs backend → (nil, nil).
-func startLibrarySyncer(ctx context.Context, log *slog.Logger, cfg *config.Config, lib *library.Library, root *os.Root, slides *slideshow.Slideshow, aspect *library.AspectStore) (*library.Syncer, error) {
-	if libraryBackend(cfg) != config.BackendImmich {
-		return nil, nil
-	}
-	client, err := immich.New(immich.Config{
-		ShareURL: cfg.Library.Immich.ShareURL,
-		Password: cfg.Library.Immich.SharePassword,
-		Logger:   log,
-	})
+func startLibrarySyncer(ctx context.Context, log *slog.Logger, cfg *config.Config, lib *library.Library, root *os.Root, slides *slideshow.Slideshow, aspect *library.AspectStore, gate library.StartGate) (*library.Syncer, error) {
+	interval, album, err := buildRemoteAlbum(log, cfg)
 	if err != nil {
 		return nil, err
 	}
-	interval := cfg.Library.Immich.SyncInterval.Duration
-	syncer := library.NewSyncer(log, client, lib, root, interval, slides, library.WithAspectStore(aspect))
+	if album == nil {
+		return nil, nil
+	}
+	opts := []library.SyncerOption{library.WithAspectStore(aspect)}
+	if edge := cfg.Library.DownscaleMaxEdge; edge > 0 {
+		opts = append(opts, library.WithDownscale(library.DownscaleConfig{MaxEdge: edge}))
+	}
+	if gate != nil {
+		opts = append(opts, library.WithStartGate(gate))
+	}
+	syncer := library.NewSyncer(log, album, lib, root, interval, slides, opts...)
 	go syncer.Run(ctx)
-	log.Info("library: immich syncer started", "share_url", cfg.Library.Immich.ShareURL, "interval", interval)
+	log.Info("library: syncer started", "backend", libraryBackend(cfg),
+		"interval", interval, "downscale_max_edge", cfg.Library.DownscaleMaxEdge)
 	return syncer, nil
+}
+
+// buildRemoteAlbum maps the configured backend to its adapter. A nil album means
+// the local-files backend, which has nothing to sync.
+func buildRemoteAlbum(log *slog.Logger, cfg *config.Config) (time.Duration, library.RemoteAlbum, error) {
+	switch libraryBackend(cfg) {
+	case config.BackendImmich:
+		client, err := immich.New(immich.Config{
+			ShareURL: cfg.Library.Immich.ShareURL,
+			Password: cfg.Library.Immich.SharePassword,
+			Logger:   log,
+		})
+		if err != nil {
+			return 0, nil, err
+		}
+		return cfg.Library.Immich.SyncInterval.Duration, client, nil
+	case config.BackendLocalDir:
+		album, err := localdir.New(localdir.Config{
+			Dir:       cfg.Library.LocalDir.Dir,
+			Recursive: cfg.Library.LocalDir.Recursive,
+			MaxDepth:  cfg.Library.LocalDir.MaxDepth,
+			Logger:    log,
+		})
+		if err != nil {
+			return 0, nil, err
+		}
+		return scanSyncInterval, album, nil
+	case config.BackendWebDAV:
+		album, err := webdav.New(webdav.Config{
+			URL:      cfg.Library.WebDAV.URL,
+			Username: cfg.Library.WebDAV.Username,
+			Password: cfg.Library.WebDAV.Password,
+			Subdir:   cfg.Library.WebDAV.Subdir,
+			Logger:   log,
+		})
+		if err != nil {
+			return 0, nil, err
+		}
+		return scanSyncInterval, album, nil
+	default:
+		return 0, nil, nil
+	}
 }
 
 // startUpdater wires the self-updater: real GitHub-backed adapters in production, a

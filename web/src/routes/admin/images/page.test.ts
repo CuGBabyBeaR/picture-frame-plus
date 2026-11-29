@@ -61,6 +61,16 @@ describe('images page load', () => {
 		expect(result).toMatchObject({ shareUrl: 'https://share', shuffleOn: false });
 	});
 
+	it('exposes no shareUrl for the localdir backend (a mounted folder has none)', async () => {
+		mockLoadLibrary.mockResolvedValue({ backend: 'localdir' });
+		mockLoadConfig.mockResolvedValue({
+			library: { immich: { share_url: 'https://share' } },
+			slideshow: { randomize: false }
+		});
+
+		expect(await load(event())).toMatchObject({ shareUrl: null, shuffleOn: false });
+	});
+
 	it('falls back to null shareUrl and false shuffleOn when config is null', async () => {
 		mockLoadLibrary.mockResolvedValue({ backend: 'immich' });
 		mockLoadConfig.mockResolvedValue(null);

@@ -33,6 +33,12 @@ PrivateTmp=true
 
 WorkingDirectory=@@INSTALL_DIR@@
 Environment=GO_ENV=prod
+# A synced photo can cost 20-40s of decode on a single-core Pi. Keep that work
+# off the kiosk's critical path: its disk writes must never queue reads ahead of
+# the browser's image loads. CPU priority is deliberately left at the default —
+# this unit also serves the kiosk's /img and /events, so lowering it would slow
+# the very requests we are protecting. The browser is raised instead.
+IOSchedulingClass=idle
 # So wlopm can reach labwc's socket; must match labwc.service. If labwc isn't up
 # yet, the backend degrades and re-asserts on the first kiosk reconnect.
 Environment=XDG_RUNTIME_DIR=/run/picture-frame

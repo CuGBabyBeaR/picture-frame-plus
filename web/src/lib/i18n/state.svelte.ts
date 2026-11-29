@@ -1,3 +1,4 @@
+import { rulesFor } from './plural.js';
 import enCore from './messages/en.core';
 import zhCNCore from './messages/zh-CN.core';
 // Type-only: erased at runtime, so the admin strings never enter the kiosk bundle.
@@ -67,26 +68,13 @@ export function t(key: MessageKey, vars?: Vars): string {
 	return interpolate(raw, vars);
 }
 
-// Intl.PluralRules construction is not free on ARMv6, so keep one instance per locale.
-const pluralRules = new Map<Locale, Intl.PluralRules>();
-
-function rulesFor(locale: Locale): Intl.PluralRules {
-	let rules = pluralRules.get(locale);
-	if (!rules) {
-		rules = new Intl.PluralRules(locale);
-		pluralRules.set(locale, rules);
-	}
-	return rules;
-}
-
 /**
  * Plural-aware look-up: tries `<key>.<pluralCategory>` (e.g. `…one`, `…other`),
  * falls back to `<key>.other`, then to the key itself.
  */
 export function tp(key: MessageKey, count: number, vars?: Vars): string {
 	const form = `${key}.${rulesFor(current).select(count)}`;
-	const raw =
-		lookup(form) ?? lookup(`${key}.other`) ?? lookup(key) ?? key;
+	const raw = lookup(form) ?? lookup(`${key}.other`) ?? lookup(key) ?? key;
 	return interpolate(raw, { count, ...vars });
 }
 

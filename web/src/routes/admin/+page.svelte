@@ -91,9 +91,18 @@
 		return t('admin.dashboard.sensorsFresh');
 	}
 
-	const libraryValue = $derived(
-		data.config?.library.backend === 'immich' ? 'Immich' : t('admin.dashboard.libraryLocal')
-	);
+	const libraryValue = $derived.by(() => {
+		switch (data.config?.library.backend) {
+			case 'immich':
+				return 'Immich';
+			case 'webdav':
+				return 'WebDAV';
+			case 'localdir':
+				return t('admin.dashboard.libraryLocalDir');
+			default:
+				return t('admin.dashboard.libraryLocal');
+		}
+	});
 	// Flag a failing remote sync on the dashboard.
 	const librarySyncIssue = $derived(Boolean(data.library?.sync?.last_error));
 	const restartPending = $derived(data.config?.restart_pending ?? false);
@@ -200,9 +209,7 @@
 							/>
 							<div>
 								<p class="font-medium" data-testid="screen-status">
-									{screenLiveOn
-										? t('admin.dashboard.screenOn')
-										: t('admin.dashboard.screenOff')}
+									{screenLiveOn ? t('admin.dashboard.screenOn') : t('admin.dashboard.screenOff')}
 								</p>
 								<p class="text-surface-500-400 text-sm" data-testid="screen-reason">
 									{screenReason(screenAuto, screenLiveOn, nextChange, locale, now)}
@@ -217,9 +224,7 @@
 						>
 							<Switch.HiddenInput />
 							<Switch.Control><Switch.Thumb /></Switch.Control>
-							<Switch.Label
-								>{screenAuto ? t('common.auto') : t('common.off')}</Switch.Label
-							>
+							<Switch.Label>{screenAuto ? t('common.auto') : t('common.off')}</Switch.Label>
 						</Switch>
 					</div>
 				{/if}

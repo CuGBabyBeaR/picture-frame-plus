@@ -178,7 +178,18 @@ func (s ScheduleConfig) validate() error {
 	return nil
 }
 
+// A downscale target below 320px is a thumbnail, not a photo; above 8192 nothing
+// a frame could ever display. Both bounds keep a typo from wasting CPU silently.
+const (
+	minDownscaleEdge = 320
+	maxDownscaleEdge = 8192
+)
+
 func (l LibraryConfig) validate() error {
+	if l.DownscaleMaxEdge != 0 && (l.DownscaleMaxEdge < minDownscaleEdge || l.DownscaleMaxEdge > maxDownscaleEdge) {
+		return fmt.Errorf("downscale_max_edge must be 0 (off) or %d–%d pixels, got %d",
+			minDownscaleEdge, maxDownscaleEdge, l.DownscaleMaxEdge)
+	}
 	switch l.Backend {
 	case "", BackendFS:
 		return nil
@@ -187,9 +198,49 @@ func (l LibraryConfig) validate() error {
 			return fmt.Errorf("immich.share_url required when backend is immich")
 		}
 		return nil
+	case BackendLocalDir:
+		return l.LocalDir.validate()
+	case BackendWebDAV:
+		return l.WebDAV.validate()
 	default:
-		return fmt.Errorf("unknown backend %q (valid: %s, %s)", l.Backend, BackendFS, BackendImmich)
+		return fmt.Errorf("unknown backend %q (valid: %s, %s, %s, %s)",
+			l.Backend, BackendFS, BackendImmich, BackendLocalDir, BackendWebDAV)
 	}
+}
+
+// A picture frame never needs a folder tree deeper than this, and 0 would be
+// ambiguous with "unset" once defaults are applied.
+const maxLocalDirDepth = 32
+
+func (l LocalDirLibraryConfig) validate() error {
+	if strings.TrimSpace(l.Dir) == "" {
+		return fmt.Errorf("localdir.dir required when backend is localdir")
+	}
+	if l.MaxDepth < 1 || l.MaxDepth > maxLocalDirDepth {
+		return fmt.Errorf("localdir.max_depth must be 1–%d, got %d", maxLocalDirDepth, l.MaxDepth)
+	}
+	return nil
+}
+
+// validate rejects anything that is not a plain http(s) collection URL. The
+// check runs at save time so a typo surfaces in the admin page instead of as a
+// sync error every 15 minutes.
+func (w WebDAVLibraryConfig) validate() error {
+	raw := strings.TrimSpace(w.URL)
+	if raw == "" {
+		return fmt.Errorf("webdav.url required when backend is webdav")
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return fmt.Errorf("webdav.url: %w", err)
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return fmt.Errorf("webdav.url must be http(s), got %q", u.Scheme)
+	}
+	if u.Host == "" {
+		return fmt.Errorf("webdav.url missing host")
+	}
+	return nil
 }
 
 func (m MqttConfig) validate(hasSubscriber bool) error {

@@ -25,7 +25,9 @@ export const load: PageLoad = async ({ fetch }) => {
 		imagesError: errorMessage(imagesResult),
 		library,
 		libraryError: errorMessage(libraryResult),
-		shareUrl: config?.library.immich.share_url ?? null,
+		// Only Immich has a browsable album behind a share link; a mounted folder
+		// has no equivalent, so the card shows no outbound link for localdir.
+		shareUrl: library?.backend === 'immich' ? (config?.library.immich.share_url ?? null) : null,
 		shuffleOn: config?.slideshow.randomize ?? false
 	};
 };

@@ -73,6 +73,78 @@ describe('settings validate', () => {
 				message: 'Library: Immich share URL is required.'
 			});
 		});
+
+		it('accepts the default long edge and 0 (off)', () => {
+			const cfg = createEmptyConfig();
+			cfg.library.downscale_max_edge = 1920;
+			expect(validate(cfg).library.downscale_max_edge).toBeUndefined();
+			cfg.library.downscale_max_edge = 0;
+			expect(validate(cfg).library.downscale_max_edge).toBeUndefined();
+		});
+
+		it('rejects a long edge outside 320-8192', () => {
+			const cfg = createEmptyConfig();
+			cfg.library.downscale_max_edge = 100;
+			const r = validate(cfg);
+			expect(r.library.downscale_max_edge).toBeTruthy();
+			expect(r.issues).toContainEqual({ section: 'library', message: expect.any(String) });
+		});
+
+		it('requires a folder for the localdir backend', () => {
+			const cfg = createEmptyConfig();
+			cfg.library.backend = 'localdir';
+			const r = validate(cfg);
+			expect(r.library.dir).toBeTruthy();
+			expect(r.issues).toContainEqual({ section: 'library', message: expect.any(String) });
+		});
+
+		it('accepts localdir with a folder and a sane depth', () => {
+			const cfg = createEmptyConfig();
+			cfg.library.backend = 'localdir';
+			cfg.library.localdir.dir = '/mnt/nas/Photos';
+			expect(validate(cfg).library.dir).toBeUndefined();
+			expect(validate(cfg).library.max_depth).toBeUndefined();
+		});
+
+		it('rejects a subfolder depth outside 1-32', () => {
+			const cfg = createEmptyConfig();
+			cfg.library.backend = 'localdir';
+			cfg.library.localdir.dir = '/mnt/nas/Photos';
+			cfg.library.localdir.max_depth = 99;
+			expect(validate(cfg).library.max_depth).toBeTruthy();
+		});
+
+		it('requires a collection URL for the webdav backend', () => {
+			const cfg = createEmptyConfig();
+			cfg.library.backend = 'webdav';
+			const r = validate(cfg);
+			expect(r.library.url).toBeTruthy();
+			expect(r.issues).toContainEqual({ section: 'library', message: expect.any(String) });
+		});
+
+		it('rejects a webdav URL that is not http(s)', () => {
+			const cfg = createEmptyConfig();
+			cfg.library.backend = 'webdav';
+			cfg.library.webdav.url = 'ftp://nas/photos';
+			expect(validate(cfg).library.url).toBeTruthy();
+		});
+
+		it('accepts a webdav https URL with a subfolder', () => {
+			const cfg = createEmptyConfig();
+			cfg.library.backend = 'webdav';
+			cfg.library.webdav.url = 'https://nas.example.com/dav/Photos';
+			cfg.library.webdav.subdir = '2024';
+			expect(validate(cfg).library.url).toBeUndefined();
+		});
+
+		it('ignores the depth when subfolders are off', () => {
+			const cfg = createEmptyConfig();
+			cfg.library.backend = 'localdir';
+			cfg.library.localdir.dir = '/mnt/nas/Photos';
+			cfg.library.localdir.recursive = false;
+			cfg.library.localdir.max_depth = 0;
+			expect(validate(cfg).library.max_depth).toBeUndefined();
+		});
 	});
 
 	describe('weather', () => {

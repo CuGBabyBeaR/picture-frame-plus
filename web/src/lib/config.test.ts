@@ -40,11 +40,14 @@ const sampleConfig = {
 	slideshow: { interval: '2m', randomize: false, split_screen: true, images_dir: 'images' },
 	library: {
 		backend: 'fs' as const,
+		downscale_max_edge: 1920,
 		immich: {
 			share_url: '',
 			share_password_set: false,
 			sync_interval: ''
-		}
+		},
+		localdir: { dir: '', recursive: true, max_depth: 4 },
+		webdav: { url: '', username: '', password: '', password_set: false, subdir: '' }
 	},
 	sensors: null,
 	weather: {

@@ -61,11 +61,17 @@ func fullTestConfig() config.Config {
 			ImagesDir: "images",
 		},
 		Library: config.LibraryConfig{
-			Backend: config.BackendFS,
+			Backend:          config.BackendFS,
+			DownscaleMaxEdge: config.DefaultDownscaleMaxEdge,
 			Immich: config.ImmichLibraryConfig{
 				ShareURL:      "https://immich.example.com",
 				SharePassword: "secret-immich",
 				SyncInterval:  config.Duration{Duration: 15 * time.Minute},
+			},
+			LocalDir: config.LocalDirLibraryConfig{
+				Dir:       "/mnt/nas/Photos",
+				Recursive: true,
+				MaxDepth:  4,
 			},
 		},
 		Sensors: []config.SensorConfig{
@@ -404,6 +410,13 @@ func TestApplyDTORoundTrip(t *testing.T) {
 	if out.Slideshow.Randomize != current.Slideshow.Randomize {
 		t.Errorf("randomize: got %v, want %v", out.Slideshow.Randomize, current.Slideshow.Randomize)
 	}
+	if out.Library.DownscaleMaxEdge != current.Library.DownscaleMaxEdge {
+		t.Errorf("library.downscale_max_edge: got %d, want %d",
+			out.Library.DownscaleMaxEdge, current.Library.DownscaleMaxEdge)
+	}
+	if out.Library.LocalDir != current.Library.LocalDir {
+		t.Errorf("library.localdir: got %+v, want %+v", out.Library.LocalDir, current.Library.LocalDir)
+	}
 	if len(out.Sensors) != len(current.Sensors) {
 		t.Errorf("sensors len: got %d, want %d", len(out.Sensors), len(current.Sensors))
 	}
@@ -456,6 +469,70 @@ func TestApplyDTOClearsSharePassword(t *testing.T) {
 	}
 	if out.Library.Immich.SharePassword != "" {
 		t.Errorf("share_password should be cleared, got %q", out.Library.Immich.SharePassword)
+	}
+}
+
+func TestWebDAVSecretIsWriteOnly(t *testing.T) {
+	current := fullTestConfig()
+	current.Library.WebDAV = config.WebDAVLibraryConfig{
+		URL:      "https://nas.example.com/dav/Photos",
+		Username: "me",
+		Password: "davpass",
+		Subdir:   "2024",
+	}
+
+	dto := toDTO(current)
+	if dto.Library.WebDAV.Password != "" {
+		t.Errorf("webdav password is returned in clear: %q", dto.Library.WebDAV.Password)
+	}
+	if !dto.Library.WebDAV.PasswordSet {
+		t.Error("webdav password_set should be true when a password is stored")
+	}
+	if dto.Library.WebDAV.URL != current.Library.WebDAV.URL ||
+		dto.Library.WebDAV.Username != "me" ||
+		dto.Library.WebDAV.Subdir != "2024" {
+		t.Errorf("webdav fields did not survive the round trip: %+v", dto.Library.WebDAV)
+	}
+
+	out, err := applyDTO(dto, current)
+	if err != nil {
+		t.Fatalf("applyDTO: %v", err)
+	}
+	if out.Library.WebDAV.Password != "davpass" {
+		t.Errorf("password should be preserved when blank in dto, got %q", out.Library.WebDAV.Password)
+	}
+}
+
+func TestApplyDTOKeepsWebDAVPasswordWhenBlockIsAbsent(t *testing.T) {
+	current := fullTestConfig()
+	current.Library.WebDAV = config.WebDAVLibraryConfig{URL: "https://nas/dav", Password: "davpass"}
+
+	// A client built before this backend existed sends no webdav fields at all.
+	dto := toDTO(current)
+	dto.Library.WebDAV = WebDAVLibraryDTO{}
+
+	out, err := applyDTO(dto, current)
+	if err != nil {
+		t.Fatalf("applyDTO: %v", err)
+	}
+	if out.Library.WebDAV.Password != "davpass" {
+		t.Errorf("an absent block must not wipe the stored password, got %q", out.Library.WebDAV.Password)
+	}
+}
+
+func TestApplyDTOClearsWebDAVPassword(t *testing.T) {
+	current := fullTestConfig()
+	current.Library.WebDAV = config.WebDAVLibraryConfig{URL: "https://nas/dav", Password: "davpass"}
+
+	dto := toDTO(current)
+	dto.Library.WebDAV.PasswordSet = false // signal: clear the stored password
+
+	out, err := applyDTO(dto, current)
+	if err != nil {
+		t.Fatalf("applyDTO: %v", err)
+	}
+	if out.Library.WebDAV.Password != "" {
+		t.Errorf("webdav password should be cleared, got %q", out.Library.WebDAV.Password)
 	}
 }
 
@@ -557,6 +634,8 @@ func TestNeedsRestartNonTier1Fields(t *testing.T) {
 		{"display.output", func(c *config.Config) { c.Display.Output = "HDMI-A-2" }},
 		{"slideshow.images_dir", func(c *config.Config) { c.Slideshow.ImagesDir = "other" }},
 		{"library.backend", func(c *config.Config) { c.Library.Backend = config.BackendImmich }},
+		{"library.downscale_max_edge", func(c *config.Config) { c.Library.DownscaleMaxEdge = 0 }},
+		{"library.localdir.dir", func(c *config.Config) { c.Library.LocalDir.Dir = "/mnt/other" }},
 		{"weather.api_key", func(c *config.Config) { c.Weather.APIKey = "other" }},
 		{"weather.lat", func(c *config.Config) { c.Weather.Lat = 99.9 }},
 		{"weather.units", func(c *config.Config) { c.Weather.Units = "imperial" }},

@@ -16,6 +16,11 @@ User=@@USER@@
 Environment=XDG_RUNTIME_DIR=/run/picture-frame
 Environment=WAYLAND_DISPLAY=wayland-0
 
+# WebKit gives up on a subresource load that never gets scheduled, so on one core
+# a 40s backend decode makes the panel go black ("internallyFailedLoadTimerFired").
+# cog and its WebKit children inherit this priority and win the CPU races.
+Nice=-5
+
 # Wait for backend healthz and labwc's socket so cog doesn't crash-loop.
 ExecStartPre=/usr/bin/curl --silent --retry 30 --retry-all-errors --retry-delay 1 http://localhost:80/healthz
 ExecStartPre=/bin/sh -c 'i=0; until [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do i=$((i+1)); [ "$i" -ge 150 ] && exit 1; sleep 0.2; done'

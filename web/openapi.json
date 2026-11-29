@@ -710,17 +710,35 @@
           "backend": {
             "enum": [
               "fs",
-              "immich"
+              "immich",
+              "localdir",
+              "webdav"
             ],
             "type": "string"
           },
+          "downscale_max_edge": {
+            "description": "Long edge cap in pixels for synced images; 0 keeps originals",
+            "format": "int64",
+            "maximum": 8192,
+            "minimum": 0,
+            "type": "integer"
+          },
           "immich": {
             "$ref": "#/components/schemas/ImmichLibraryDTO"
+          },
+          "localdir": {
+            "$ref": "#/components/schemas/LocalDirLibraryDTO"
+          },
+          "webdav": {
+            "$ref": "#/components/schemas/WebDAVLibraryDTO"
           }
         },
         "required": [
           "backend",
-          "immich"
+          "downscale_max_edge",
+          "immich",
+          "localdir",
+          "webdav"
         ],
         "type": "object"
       },
@@ -737,7 +755,7 @@
             "type": "string"
           },
           "backend": {
-            "description": "Active library backend (fs or immich)",
+            "description": "Active library backend (fs, immich or localdir)",
             "type": "string"
           },
           "sync": {
@@ -769,6 +787,32 @@
         },
         "required": [
           "asset_count"
+        ],
+        "type": "object"
+      },
+      "LocalDirLibraryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "dir": {
+            "description": "Folder to scan, e.g. /mnt/nas/Photos (mount the share first)",
+            "type": "string"
+          },
+          "max_depth": {
+            "description": "Deepest subdirectory level to enter (0 = keep current)",
+            "format": "int64",
+            "maximum": 32,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "recursive": {
+            "description": "Walk subdirectories",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dir",
+          "recursive",
+          "max_depth"
         ],
         "type": "object"
       },
@@ -1566,6 +1610,37 @@
           "icon_code",
           "temp",
           "humidity"
+        ],
+        "type": "object"
+      },
+      "WebDAVLibraryDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "description": "Write-only; leave blank to keep current",
+            "type": "string"
+          },
+          "password_set": {
+            "description": "true if a password is stored; set false on PUT to clear",
+            "type": "boolean"
+          },
+          "subdir": {
+            "description": "Optional folder below the URL, e.g. 2024",
+            "type": "string"
+          },
+          "url": {
+            "description": "WebDAV collection URL, e.g. https://nas.example.com/dav/Photos",
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "username",
+          "password_set",
+          "subdir"
         ],
         "type": "object"
       },

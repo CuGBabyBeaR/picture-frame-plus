@@ -1,4 +1,5 @@
 import type { ConfigMetaBody, ConfigResponseBody, SensorDto } from '#lib/api/types.gen.js';
+import { MAX_EDGE } from '#lib/imageProcessing.js';
 
 // structural equality for draft-vs-saved dirty checks
 export const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -111,7 +112,17 @@ export function createEmptyConfig(): ConfigResponseBody {
 		slideshow: { interval: '2m', randomize: false, split_screen: true, images_dir: 'images' },
 		library: {
 			backend: 'fs',
-			immich: { share_url: '', share_password: '', share_password_set: false, sync_interval: '15m' }
+			// config.DefaultDownscaleMaxEdge mirrors MAX_EDGE: one Full HD long edge
+			// for browser uploads and synced images alike.
+			downscale_max_edge: MAX_EDGE,
+			immich: {
+				share_url: '',
+				share_password: '',
+				share_password_set: false,
+				sync_interval: '15m'
+			},
+			localdir: { dir: '', recursive: true, max_depth: 4 },
+			webdav: { url: '', username: '', password: '', password_set: false, subdir: '' }
 		},
 		sensors: [],
 		weather: {

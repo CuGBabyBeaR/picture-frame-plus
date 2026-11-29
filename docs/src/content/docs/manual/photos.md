@@ -3,9 +3,10 @@ title: Photos
 description: Add and manage the photos on the frame, from local uploads or a synced Immich album.
 ---
 
-The **Images** page is where the frame's photos live. What it shows depends on the photo
-library backend: local files you upload, or a synced [Immich](https://immich.app) album. You
-pick the backend in **Settings → Photo library** (see [Configuration basics](/getting-started/configuration/)).
+The **Images** page is where the frame's photos live. What it shows depends on the photo library
+backend: local files you upload, a synced [Immich](https://immich.app) album, a folder mounted from
+a NAS, or a WebDAV collection. You pick the backend in **Settings → Photo library** (see
+[Configuration basics](/getting-started/configuration/)).
 
 ## Local photos
 
@@ -87,6 +88,13 @@ The status card shows when the album last synced and how many photos it holds. *
 reconciles immediately instead of waiting for the next interval, **Open album** jumps to the
 album in Immich, and a failed sync is flagged here with the reason.
 
+Synced photos are stored at a bounded size: **Long edge limit for synced images**
+(`library.downscale_max_edge`, default 1920px) shrinks each download to that long edge, matching the
+Full HD cap the browser already applies to uploads; decoding a 12MP original is what stalls a
+single-core Pi.
+Photos that already fit are copied untouched, and `0` keeps originals. Uploads are not affected —
+the browser compresses those before they are sent.
+
 :::note
 On Immich 2.6.0 and newer, the frame exchanges the share password for a session token, so it
 stays out of request URLs and server logs. Older servers fall back to sending it as a query
@@ -94,8 +102,26 @@ parameter on every request. Either way, keep your Immich server behind TLS and a
 high-value password for the link.
 :::
 
+## Using a NAS album instead
+
+If the photos already live on a NAS, the frame can read them from there instead of keeping its own
+copy, two ways: mount the share on the Pi and point the frame at the mount point, or give it a
+WebDAV collection URL. Both sync in the background every 15 minutes, store a scaled local copy, and
+make the Images page read-only, exactly as the Immich backend does:
+
+1. Mount the share or note the WebDAV URL.
+2. Set the backend — **Mounted folder (NAS)** or **WebDAV server** — and fill in its fields in
+   **Settings → Photo library**.
+3. Save, restart when asked, and watch the status card on the Images page for the first sync.
+
+Which of the two fits your NAS, how to mount it, and what to check when a sync finds nothing is
+covered in [NAS albums](/manual/nas-album/).
+
 ## Where photos live
 
-Local uploads and the synced Immich cache both sit under the images directory
-(`slideshow.images_dir`, default `images`). The backend and Immich link are stored under
-`[library]`. Every key is documented in the [configuration reference](/reference/configuration/).
+Local uploads and every synced album sit under the images directory (`slideshow.images_dir`,
+default `images`). Each remote backend keeps its own subfolder there — `immich/`, `localdir/`,
+`webdav/` — so switching backends never mixes a synced copy with your uploads, and deleting one
+subfolder clears that album without touching the rest. The backend and its settings are stored
+under `[library]`. Every key is documented in the
+[configuration reference](/reference/configuration/).

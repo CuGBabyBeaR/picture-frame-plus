@@ -23,11 +23,12 @@
 	import { syncLibrary } from '#lib/library.js';
 	import { getSSEContext } from '#lib/sse.svelte.js';
 	import { t } from '#lib/i18n/index.js';
+	import type { MessageKey } from '#lib/i18n/index.js';
 	import ConfirmDialog from '#lib/ConfirmDialog.svelte';
 	import Cropper from './components/Cropper.svelte';
 	import UploadDropzone from './components/UploadDropzone.svelte';
 	import UploadProgress from './components/UploadProgress.svelte';
-	import ImmichStatus from './components/ImmichStatus.svelte';
+	import RemoteStatus from './components/RemoteStatus.svelte';
 	import Lightbox from './components/Lightbox.svelte';
 
 	let { data }: PageProps = $props();
@@ -153,10 +154,22 @@
 		applyOrder(next);
 	}
 
+	// One table per sentence keeps a new backend a one-line addition here.
+	const SUBTITLE: Record<string, MessageKey> = {
+		immich: 'admin.images.subtitleImmich',
+		localdir: 'admin.images.subtitleLocalDir',
+		webdav: 'admin.images.subtitleWebdav'
+	};
+	const EMPTY_REMOTE: Record<string, MessageKey> = {
+		immich: 'admin.images.emptyRemote',
+		localdir: 'admin.images.emptyRemoteLocalDir',
+		webdav: 'admin.images.emptyRemoteWebdav'
+	};
+
 	function subtitle(): string {
 		if (data.library === null) return t('admin.images.subtitleManage');
-		if (data.library.backend === 'immich') return t('admin.images.subtitleImmich');
-		return t('admin.images.subtitleFs');
+		const key = SUBTITLE[data.library.backend];
+		return key ? t(key) : t('admin.images.subtitleFs');
 	}
 
 	function openImage(name: string) {
@@ -220,9 +233,11 @@
 		}
 	}
 
-	// Refresh Immich sync status periodically; pause while the tab is hidden.
+	// Refresh sync status periodically for every synced backend; pause while the
+	// tab is hidden. The fs backend has nothing to sync, so it is skipped.
 	onMount(() => {
-		if (data.library?.backend !== 'immich') return;
+		const backend = data.library?.backend;
+		if (!backend || backend === 'fs') return;
 		const id = setInterval(() => {
 			if (document.visibilityState !== 'visible') return;
 			invalidate('/api/library');
@@ -265,7 +280,7 @@
 				data-testid="photo-onscreen"
 				class="preset-filled-success-500 pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium shadow"
 			>
-				<MonitorPlayIcon class="size-3" />On screen
+				<MonitorPlayIcon class="size-3" />{t('admin.images.onScreen')}
 			</span>
 		{/if}
 
@@ -364,7 +379,13 @@
 			<div class="reveal"><UploadDropzone onFiles={handleFiles} /></div>
 		{/if}
 	{:else}
-		<ImmichStatus sync={data.library.sync} shareUrl={data.shareUrl} {syncing} onSync={handleSync} />
+		<RemoteStatus
+			sync={data.library.sync}
+			shareUrl={data.shareUrl}
+			{syncing}
+			onSync={handleSync}
+			backend={data.library.backend}
+		/>
 	{/if}
 
 	{#if data.images === null}
@@ -399,14 +420,14 @@
 								<Trash2Icon class="size-4" />{t('admin.images.deleteCount', {
 									count: selected.size
 								})}
-								</button>
-								<button
+							</button>
+							<button
 								class="btn btn-sm preset-tonal-surface"
 								data-testid="photos-select-cancel"
 								onclick={cancelSelecting}
-								>
+							>
 								{t('common.cancel')}
-								</button>
+							</button>
 						</div>
 					{:else}
 						<div class="flex items-center gap-2">
@@ -416,14 +437,14 @@
 								onclick={startArranging}
 							>
 								{t('admin.images.arrange')}
-								</button>
+							</button>
 							<button
 								class="btn btn-sm preset-tonal-surface"
 								data-testid="photos-select"
 								onclick={startSelecting}
 							>
 								{t('admin.images.select')}
-								</button>
+							</button>
 						</div>
 					{/if}
 				{/if}
@@ -470,7 +491,9 @@
 		>
 			<ImageIcon class="size-8" />
 			<p class="font-medium">{t('admin.images.empty')}</p>
-			<p class="text-sm">{t('admin.images.emptyRemote')}</p>
+			<p class="text-sm">
+				{t(EMPTY_REMOTE[data.library?.backend ?? 'immich'] ?? 'admin.images.emptyRemote')}
+			</p>
 		</div>
 	{/if}
 </div>

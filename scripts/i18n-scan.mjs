@@ -28,6 +28,7 @@ const NOT_COPY_PATTERNS = [
 	/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/i, // MAC address example
 	/^[a-z_]+(\.[a-z_]+)+$/i, // dotted paths: main.temp
 	/^[a-z][a-z0-9_-]*(\/[a-z0-9_-]+)+$/i, // topic paths: sensors/room/temp
+	/^\/(?:[\w.-]+\/)*[\w.-]+$/, // absolute paths: /mnt/nas/Photos
 	/^[A-Za-z]+-[A-Z0-9-]+$/, // connector/device ids: HDMI-A-1
 	/^\{\w+\}%$/ // bare percent readout
 ];

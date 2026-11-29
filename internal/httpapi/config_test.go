@@ -348,6 +348,39 @@ func TestPutConfigValidationError(t *testing.T) {
 	}
 }
 
+// A client built before the localdir backend omits max_depth (0). Saving the
+// rest of the config must succeed and keep a usable depth, not store an
+// invalid one that fails validation on the next boot.
+func TestPutConfigKeepsLocalDirDepthWhenOmitted(t *testing.T) {
+	saved := defaultSaved()
+	srv, _, _ := makeConfigServer(t, saved)
+
+	body := putBody(t, saved, func(dto *map[string]any) {
+		library := (*dto)["library"].(map[string]any)
+		library["localdir"].(map[string]any)["max_depth"] = 0
+	})
+	rec := doJSONPut(srv, "/api/config", body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status: got %d, want 200; body: %s", rec.Code, rec.Body)
+	}
+
+	get := httptest.NewRecorder()
+	srv.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/api/config", nil))
+	var resp struct {
+		Library struct {
+			LocalDir struct {
+				MaxDepth int `json:"max_depth"`
+			} `json:"localdir"`
+		} `json:"library"`
+	}
+	if err := json.Unmarshal(get.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if resp.Library.LocalDir.MaxDepth != 4 {
+		t.Errorf("max_depth: got %d, want the previous/default 4", resp.Library.LocalDir.MaxDepth)
+	}
+}
+
 func TestPutConfigSaveOverridesError(t *testing.T) {
 	saved := defaultSaved()
 	srv := httpapi.NewServer(httpapi.Config{

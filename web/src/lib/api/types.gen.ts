@@ -270,8 +270,14 @@ export type KioskPayload = {
 };
 
 export type LibraryDto = {
-    backend: 'fs' | 'immich';
+    backend: 'fs' | 'immich' | 'localdir' | 'webdav';
+    /**
+     * Long edge cap in pixels for synced images; 0 keeps originals
+     */
+    downscale_max_edge: number;
     immich: ImmichLibraryDto;
+    localdir: LocalDirLibraryDto;
+    webdav: WebDavLibraryDto;
 };
 
 export type LibraryResponse = {
@@ -280,7 +286,7 @@ export type LibraryResponse = {
      */
     readonly $schema?: string;
     /**
-     * Active library backend (fs or immich)
+     * Active library backend (fs, immich or localdir)
      */
     backend: string;
     /**
@@ -302,6 +308,21 @@ export type LibrarySync = {
      * Timestamp of last successful sync
      */
     last_sync?: string;
+};
+
+export type LocalDirLibraryDto = {
+    /**
+     * Folder to scan, e.g. /mnt/nas/Photos (mount the share first)
+     */
+    dir: string;
+    /**
+     * Deepest subdirectory level to enter (0 = keep current)
+     */
+    max_depth: number;
+    /**
+     * Walk subdirectories
+     */
+    recursive: boolean;
 };
 
 export type LoginRequest = {
@@ -673,6 +694,26 @@ export type WeatherPayload = {
     temp: number;
 };
 
+export type WebDavLibraryDto = {
+    /**
+     * Write-only; leave blank to keep current
+     */
+    password?: string;
+    /**
+     * true if a password is stored; set false on PUT to clear
+     */
+    password_set: boolean;
+    /**
+     * Optional folder below the URL, e.g. 2024
+     */
+    subdir: string;
+    /**
+     * WebDAV collection URL, e.g. https://nas.example.com/dav/Photos
+     */
+    url: string;
+    username: string;
+};
+
 export type WiFiConnectRequest = {
     /**
      * A URL to the JSON Schema for this object.
@@ -840,7 +881,7 @@ export type ImageItemWritable = {
 
 export type LibraryResponseWritable = {
     /**
-     * Active library backend (fs or immich)
+     * Active library backend (fs, immich or localdir)
      */
     backend: string;
     /**

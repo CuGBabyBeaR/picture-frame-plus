@@ -27,6 +27,11 @@ type Syncer struct {
 	advance  Advancer
 	trigger  chan struct{}
 	aspect   *AspectStore // optional: caches per-image dimensions
+	// downscale, when set, rewrites each download to a bounded edge; nil keeps
+	// the historic byte-for-byte copy.
+	downscale *DownscaleConfig
+	// gate, when set, delays the first sync until the kiosk is up; nil syncs at once.
+	gate StartGate
 
 	mu     sync.Mutex
 	status Status
@@ -38,6 +43,30 @@ type SyncerOption func(*Syncer)
 // WithAspectStore records downloaded dimensions and clears them on removal.
 func WithAspectStore(a *AspectStore) SyncerOption {
 	return func(s *Syncer) { s.aspect = a }
+}
+
+// WithDownscale bounds the pixels each downloaded image may keep. Syncs run
+// serially, so at most one photo is decoded at a time on a single-core board.
+func WithDownscale(cfg DownscaleConfig) SyncerOption {
+	return func(s *Syncer) { s.downscale = &cfg }
+}
+
+// StartGate holds the first sync back until the frame has drawn a page.
+//
+// A single-core board cannot decode a 12MP photo and paint the kiosk at the same
+// time: the decode wins, WebKit's subresource loads miss their timers, and the
+// panel stays dark until the sync finishes. Waiting for the first heartbeat
+// keeps the two apart without delaying later syncs.
+type StartGate interface {
+	// WaitReady blocks until the frame is ready, or until ctx is cancelled.
+	// Implementations are expected to give up on their own after a bounded wait,
+	// so a frame with no kiosk (or a wedged one) still syncs.
+	WaitReady(ctx context.Context)
+}
+
+// WithStartGate delays the first sync until gate reports the frame is up.
+func WithStartGate(gate StartGate) SyncerOption {
+	return func(s *Syncer) { s.gate = gate }
 }
 
 // Status reports the latest sync outcome for the admin UI.
@@ -55,9 +84,11 @@ type SyncerStatus interface {
 	Trigger()
 }
 
-// Advancer is poked when the syncer brings an empty library to non-empty.
+// Advancer is the slideshow hook: Next starts a paused slideshow, Refresh rebuilds
+// its plan and republishes after a sync changed the asset set.
 type Advancer interface {
 	Next()
+	Refresh()
 }
 
 func NewSyncer(log *slog.Logger, remote RemoteAlbum, lib *Library, root *os.Root, interval time.Duration, advance Advancer, opts ...SyncerOption) *Syncer {
@@ -70,7 +101,16 @@ func NewSyncer(log *slog.Logger, remote RemoteAlbum, lib *Library, root *os.Root
 }
 
 // Run syncs immediately then on each interval (or on Trigger) until ctx is cancelled.
+// With a StartGate the first sync waits for the kiosk; every later sync is unpaced.
 func (s *Syncer) Run(ctx context.Context) {
+	if s.gate != nil {
+		s.log.Info("library: first sync waits for the kiosk")
+		s.gate.WaitReady(ctx)
+		if ctx.Err() != nil {
+			return
+		}
+		s.log.Info("library: starting first sync")
+	}
 	s.syncOnce(ctx)
 	t := time.NewTicker(s.interval)
 	defer t.Stop()
@@ -146,6 +186,11 @@ func (s *Syncer) syncOnce(ctx context.Context) {
 	for _, file := range stale {
 		s.removeFile(file)
 	}
+	// The photo on screen may be one of the files just deleted; let the slideshow move
+	// on immediately instead of waiting for the downloads to finish.
+	if len(stale) > 0 && s.advance != nil {
+		s.advance.Refresh()
+	}
 	added, failed := 0, 0
 	for _, a := range local.missingFrom(remote) {
 		if err := s.download(ctx, a); err != nil {
@@ -160,8 +205,17 @@ func (s *Syncer) syncOnce(ctx context.Context) {
 			s.log.Warn("library: flush aspect index failed", "err", err)
 		}
 	}
-	if wasEmpty && added > 0 && s.advance != nil {
-		s.advance.Next()
+	// A cycle that replaces assets renames them (the version is part of the name), so
+	// the slideshow's plan points at files that no longer exist. The library is also
+	// empty for a moment between the stale removals and the downloads, which pauses
+	// the slideshow; nothing else would ever resume it. Both need an explicit poke.
+	if s.advance != nil {
+		switch {
+		case wasEmpty && added > 0:
+			s.advance.Next()
+		case added > 0 || len(stale) > 0:
+			s.advance.Refresh()
+		}
 	}
 	if failed > 0 {
 		s.setPartial(len(remote), failed)
@@ -306,20 +360,58 @@ func (s *Syncer) writeAtomic(ctx context.Context, id, tmp, final string) error {
 	if err != nil {
 		return fmt.Errorf("create tmp: %w", err)
 	}
-	n, err := io.Copy(f, io.LimitReader(body, maxAssetBytes+1))
-	if err != nil {
+	if err := s.writeAsset(id, body, f); err != nil {
 		f.Close()
-		return fmt.Errorf("copy: %w", err)
-	}
-	if n > maxAssetBytes {
-		f.Close()
-		return fmt.Errorf("asset exceeds %d bytes", maxAssetBytes)
+		return err
 	}
 	if err := f.Close(); err != nil {
 		return fmt.Errorf("close tmp: %w", err)
 	}
 	if err := s.root.Rename(tmp, final); err != nil {
 		return fmt.Errorf("rename: %w", err)
+	}
+	return nil
+}
+
+// writeAsset streams one download into f, optionally downscaled first. Without
+// a downscale config this is the historic byte-for-byte copy, so fs/immich
+// libraries behave exactly as before.
+func (s *Syncer) writeAsset(id string, body io.Reader, f *os.File) error {
+	if s.downscale == nil {
+		n, err := io.Copy(f, io.LimitReader(body, maxAssetBytes+1))
+		if err != nil {
+			return fmt.Errorf("copy: %w", err)
+		}
+		if n > maxAssetBytes {
+			return fmt.Errorf("asset exceeds %d bytes", maxAssetBytes)
+		}
+		return nil
+	}
+	// The cap is enforced before decoding: a 50MB response must not turn into a
+	// 48MB RGBA buffer on top of the bytes already held.
+	data, err := io.ReadAll(io.LimitReader(body, maxAssetBytes+1))
+	if err != nil {
+		return fmt.Errorf("read: %w", err)
+	}
+	if int64(len(data)) > maxAssetBytes {
+		return fmt.Errorf("asset exceeds %d bytes", maxAssetBytes)
+	}
+	out := data
+	rewritten, reason, err := DownscaleBytes(data, *s.downscale)
+	switch {
+	case err != nil:
+		// One undecodable photo must not block the album: keep the original and
+		// let the kiosk deal with it, rather than retrying every cycle.
+		s.log.Warn("library: downscale failed, keeping original", "id", id, "err", err)
+	case reason == SkipPixelGuard:
+		s.log.Warn("library: image above the pixel guard, keeping original", "id", id)
+	case reason != SkipNone:
+		s.log.Debug("library: downscale skipped", "id", id, "reason", string(reason))
+	default:
+		out = rewritten
+	}
+	if _, err := f.Write(out); err != nil {
+		return fmt.Errorf("write: %w", err)
 	}
 	return nil
 }

@@ -24,6 +24,7 @@ type Slideshow struct {
 	advance  chan struct{}
 	back     chan struct{}
 	restart  chan struct{}
+	refresh  chan struct{}
 }
 
 func New(log *slog.Logger, lib *library.Library, planner *slideplan.Planner, bus *state.Bus, interval time.Duration) *Slideshow {
@@ -36,6 +37,7 @@ func New(log *slog.Logger, lib *library.Library, planner *slideplan.Planner, bus
 		advance:  make(chan struct{}, 1),
 		back:     make(chan struct{}, 1),
 		restart:  make(chan struct{}, 1),
+		refresh:  make(chan struct{}, 1),
 	}
 }
 
@@ -73,6 +75,18 @@ func (s *Slideshow) SetSplitConfig(enabled bool, thr slideplan.Threshold) {
 	s.planner.SetConfig(enabled, thr)
 	select {
 	case s.advance <- struct{}{}:
+	default:
+	}
+}
+
+// Refresh rebuilds the plan against the current library and republishes the slide
+// on screen. Call it after the asset set changed underneath the plan — a sync that
+// renames files leaves the plan pointing at deleted names — and to resume a
+// slideshow that paused while the library was momentarily empty.
+// Safe from any goroutine.
+func (s *Slideshow) Refresh() {
+	select {
+	case s.refresh <- struct{}{}:
 	default:
 	}
 }
@@ -137,6 +151,21 @@ func (s *Slideshow) Run(ctx context.Context) {
 			tickerC = s.restartDwell(ticker)
 			if slide := s.servable(s.planner.Prev(), s.planner.Prev); slide != nil {
 				s.publish(slide)
+			}
+		case <-s.refresh:
+			// The asset set changed under the plan (a sync renamed files) or the
+			// slideshow paused while the library was empty. Rebuild, republish, and
+			// resume the ticker without shortening the running dwell.
+			s.planner.Invalidate()
+			slide := s.servable(s.planner.Current(), s.planner.Next)
+			if slide == nil {
+				ticker.Stop()
+				tickerC = nil
+				continue
+			}
+			s.publish(slide)
+			if tickerC == nil {
+				tickerC = s.restartDwell(ticker)
 			}
 		case <-s.restart:
 			s.planner.RestartCycle()

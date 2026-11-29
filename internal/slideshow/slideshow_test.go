@@ -133,6 +133,83 @@ func TestNextDoesNotPublishWhenEmpty(t *testing.T) {
 	}
 }
 
+// A sync renames assets (the version is in the filename), so the cached plan points at
+// deleted files. Refresh must rebuild and republish without waiting for a cycle wrap.
+func TestRefreshRepublishesAfterRename(t *testing.T) {
+	lib := library.New([]library.Image{{Name: "old-1.jpg"}}, false)
+	bus := state.NewBus()
+	ss := slideshow.New(testutil.NopLogger(), lib, newPlannerFor(lib, unknownRatios), bus, time.Hour)
+
+	ch, unsub := bus.Subscribe()
+	defer unsub()
+
+	go ss.Run(t.Context())
+
+	if name := receiveImage(t, ch, time.Second); name != "old-1.jpg" {
+		t.Fatalf("initial publish = %q, want old-1.jpg", name)
+	}
+
+	lib.Remove("old-1.jpg")
+	lib.Add("new-2.jpg")
+	ss.Refresh()
+
+	if name := receiveImage(t, ch, time.Second); name != "new-2.jpg" {
+		t.Errorf("after Refresh = %q, want new-2.jpg", name)
+	}
+}
+
+// The sync removes stale files before downloading replacements, so the library is empty
+// for a while and the slideshow pauses. Nothing else resumes it; Refresh must.
+func TestRefreshResumesPausedSlideshow(t *testing.T) {
+	lib := library.New([]library.Image{{Name: "a.jpg"}}, false)
+	ss, bus := newSlideshow(lib) // 20ms interval
+
+	ch, unsub := bus.Subscribe()
+	defer unsub()
+
+	go ss.Run(t.Context())
+
+	receiveImage(t, ch, time.Second) // initial "a.jpg"
+
+	lib.Remove("a.jpg")
+	time.Sleep(80 * time.Millisecond) // a tick lands on the empty library and pauses
+	for len(ch) > 0 {
+		<-ch
+	}
+
+	lib.Add("b.jpg")
+	ss.Refresh()
+
+	if name := receiveImage(t, ch, time.Second); name != "b.jpg" {
+		t.Errorf("after Refresh = %q, want b.jpg", name)
+	}
+	if name := receiveImage(t, ch, time.Second); name != "b.jpg" {
+		t.Errorf("ticker did not resume: next publish = %q, want b.jpg", name)
+	}
+}
+
+// Refresh must leave a library with nothing servable paused, not publish a deleted name.
+func TestRefreshStaysQuietOnEmptyLibrary(t *testing.T) {
+	lib := library.New([]library.Image{{Name: "a.jpg"}}, false)
+	ss, bus := newSlideshow(lib)
+
+	ch, unsub := bus.Subscribe()
+	defer unsub()
+
+	go ss.Run(t.Context())
+
+	receiveImage(t, ch, time.Second) // initial "a.jpg"
+
+	lib.Remove("a.jpg")
+	ss.Refresh()
+
+	select {
+	case e := <-ch:
+		t.Fatalf("expected no event for an empty library, got %v", e)
+	case <-time.After(80 * time.Millisecond):
+	}
+}
+
 func TestSetIntervalTriggersImmediateAdvance(t *testing.T) {
 	lib := library.New([]library.Image{{Name: "a.jpg"}, {Name: "b.jpg"}, {Name: "c.jpg"}}, false)
 	// Start with a very long interval so no tick fires naturally during the test.

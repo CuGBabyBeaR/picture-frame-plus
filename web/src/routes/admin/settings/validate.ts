@@ -19,7 +19,13 @@ export type Issue = { section: IssueSection; message: string };
 export type ValidationResult = {
 	issues: Issue[];
 	essentials: { schedule?: string };
-	library: { share_url?: string };
+	library: {
+		share_url?: string;
+		dir?: string;
+		url?: string;
+		max_depth?: string;
+		downscale_max_edge?: string;
+	};
 	weather: {
 		lat?: string;
 		lon?: string;
@@ -148,6 +154,57 @@ export function validate(cfg: ConfigResponseBody): ValidationResult {
 		});
 	}
 
+	if (cfg.library.backend === 'localdir') {
+		if (!(cfg.library.localdir.dir ?? '').trim()) {
+			const msg = t('validation.localDirRequired');
+			result.library.dir = msg;
+			result.issues.push({ section: 'library', message: t('validation.issueLibrary', { msg }) });
+		}
+		// Depth only matters when subfolders are walked; mirrors Go's 1-32 bound.
+		if (cfg.library.localdir.recursive) {
+			const depthErr = rangeError(
+				cfg.library.localdir.max_depth,
+				1,
+				32,
+				t('validation.nameMaxDepth')
+			);
+			if (depthErr) {
+				result.library.max_depth = depthErr;
+				result.issues.push({
+					section: 'library',
+					message: t('validation.issueLibrary', { msg: depthErr })
+				});
+			}
+		}
+	}
+
+	if (cfg.library.backend === 'webdav') {
+		// Mirrors Go WebDAVLibraryConfig.validate: a http(s) URL with a host.
+		const url = (cfg.library.webdav.url ?? '').trim();
+		const msg = !url
+			? t('validation.webdavUrlRequired')
+			: /^https?:\/\/\S+/i.test(url)
+				? null
+				: t('validation.webdavUrlScheme');
+		if (msg) {
+			result.library.url = msg;
+			result.issues.push({ section: 'library', message: t('validation.issueLibrary', { msg }) });
+		}
+	}
+
+	// Mirrors Go LibraryConfig.validate: 0 disables, otherwise a sane pixel range.
+	const edge = cfg.library.downscale_max_edge;
+	if (edge !== 0) {
+		const edgeErr = rangeError(edge, 320, 8192, t('validation.nameDownscaleEdge'));
+		if (edgeErr) {
+			result.library.downscale_max_edge = edgeErr;
+			result.issues.push({
+				section: 'library',
+				message: t('validation.issueLibrary', { msg: edgeErr })
+			});
+		}
+	}
+
 	validateWeatherProvider(cfg, result);
 
 	const latErr = rangeError(cfg.weather.lat, -90, 90, t('validation.nameLatitude'));
@@ -199,24 +256,30 @@ function validateWeatherProvider(cfg: ConfigResponseBody, result: ValidationResu
 	const hasKey = (w.api_key ?? '').trim() !== '' || w.api_key_set;
 	if (needs.key && !hasKey) push(t('validation.weatherApiKey', { provider }));
 	if (needs.host && !(w.host ?? '').trim()) push(t('validation.weatherHost'), 'host');
-	if (needs.cityCode) {
-		const code = normalizeCityCode(w.city_code ?? '');
-		if (!code) push(t('validation.weatherCityCode'), 'city_code');
-		// sojson has no geocoder, so unlike amap a name cannot be accepted here.
-		else if (!isCityCode(code)) push(t('validation.weatherCityCodeFormat'), 'city_code');
-	}
-	if (needs.adcode) {
-		const raw = (w.adcode ?? '').trim();
-		const code = normalizeAdcode(raw);
-		if (!raw) push(t('validation.weatherAdcode'), 'adcode');
-		// A place name is accepted (the adapter resolves it); only a bare digits
-		// string that is not a real code is rejected, exactly like the Go side.
-		else if (/^\d+$/.test(code) && !isAdcode(code)) {
-			push(t('validation.weatherAdcodeFormat', { value: code }), 'adcode');
-		}
-	}
+	if (needs.cityCode) cityCodeError(w.city_code ?? '', push);
+	if (needs.adcode) adcodeError(w.adcode ?? '', push);
 	// (0, 0) means "not configured" on the server side too.
 	if (needs.location && !w.lat && !w.lon) push(t('validation.weatherLocation'), 'lat');
+}
+
+type WeatherPush = (message: string, field?: keyof ValidationResult['weather']) => void;
+
+// sojson has no geocoder, so unlike amap a place name cannot be accepted here.
+function cityCodeError(raw: string, push: WeatherPush) {
+	const code = normalizeCityCode(raw);
+	if (!code) return push(t('validation.weatherCityCode'), 'city_code');
+	if (!isCityCode(code)) push(t('validation.weatherCityCodeFormat'), 'city_code');
+}
+
+// A place name is accepted (the adapter resolves it); only a bare digits string
+// that is not a real code is rejected, exactly like the Go side.
+function adcodeError(raw: string, push: WeatherPush) {
+	const trimmed = raw.trim();
+	const code = normalizeAdcode(trimmed);
+	if (!trimmed) return push(t('validation.weatherAdcode'), 'adcode');
+	if (/^\d+$/.test(code) && !isAdcode(code)) {
+		push(t('validation.weatherAdcodeFormat', { value: code }), 'adcode');
+	}
 }
 
 function validateMqtt(cfg: ConfigResponseBody, result: ValidationResult) {

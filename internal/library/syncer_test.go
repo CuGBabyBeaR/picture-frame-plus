@@ -67,9 +67,11 @@ func (f *fakeRemote) Fetch(_ context.Context, id string) (io.ReadCloser, error) 
 	return io.NopCloser(bytes.NewReader(b)), nil
 }
 
-type fakeAdvancer struct{ n int }
+type fakeAdvancer struct{ n, refreshes int }
 
 func (a *fakeAdvancer) Next() { a.n++ }
+
+func (a *fakeAdvancer) Refresh() { a.refreshes++ }
 
 func setup(t *testing.T) (*os.Root, *library.Library) {
 	t.Helper()
@@ -196,6 +198,93 @@ func TestSyncStoresDecodedAspectAndPersists(t *testing.T) {
 	}
 }
 
+// bigJPEG decodes to w×h pixels of a mid-grey, big enough to need downscaling.
+func bigJPEG(t *testing.T, w, h int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for i := range img.Pix {
+		img.Pix[i] = 0x80
+	}
+	return jpegBodyOf(t, img)
+}
+
+func jpegBodyOf(t *testing.T, img image.Image) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 90}); err != nil {
+		t.Fatalf("encode jpeg: %v", err)
+	}
+	return buf.Bytes()
+}
+
+func readStored(t *testing.T, root *os.Root, name string) []byte {
+	t.Helper()
+	f, err := root.Open(name)
+	if err != nil {
+		t.Fatalf("open %s: %v", name, err)
+	}
+	defer f.Close()
+	data, err := io.ReadAll(f)
+	if err != nil {
+		t.Fatalf("read %s: %v", name, err)
+	}
+	return data
+}
+
+func TestSyncDownscalesDownloads(t *testing.T) {
+	root, lib := setup(t)
+	r := &fakeRemote{}
+	a := asset(idA, 1)
+	r.set(a)
+	r.bodies[a.ID] = bigJPEG(t, 3000, 2000)
+
+	s := library.NewSyncer(testutil.NopLogger(), r, lib, root, time.Hour, &fakeAdvancer{},
+		library.WithDownscale(library.DownscaleConfig{MaxEdge: 1280}))
+	runOnce(t, s)
+
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(readStored(t, root, library.SyncedFilename(a))))
+	if err != nil {
+		t.Fatalf("decode stored image: %v", err)
+	}
+	if cfg.Width != 1280 || cfg.Height != 853 {
+		t.Errorf("stored %dx%d, want 1280x853", cfg.Width, cfg.Height)
+	}
+}
+
+func TestSyncWithoutDownscaleKeepsOriginalBytes(t *testing.T) {
+	root, lib := setup(t)
+	r := &fakeRemote{}
+	a := asset(idA, 1)
+	r.set(a)
+	body := bigJPEG(t, 3000, 2000)
+	r.bodies[a.ID] = body
+
+	s := library.NewSyncer(testutil.NopLogger(), r, lib, root, time.Hour, &fakeAdvancer{})
+	runOnce(t, s)
+
+	if got := readStored(t, root, library.SyncedFilename(a)); !bytes.Equal(got, body) {
+		t.Error("without a downscale config the download must be stored byte-for-byte")
+	}
+}
+
+func TestSyncKeepsUndecodableDownloadWithDownscale(t *testing.T) {
+	root, lib := setup(t)
+	r := &fakeRemote{}
+	a := asset(idA, 1)
+	r.set(a) // bodies default to "img:<id>", which is not an image
+	s := library.NewSyncer(testutil.NopLogger(), r, lib, root, time.Hour, &fakeAdvancer{},
+		library.WithDownscale(library.DownscaleConfig{MaxEdge: 1280}))
+	runOnce(t, s)
+
+	got := readStored(t, root, library.SyncedFilename(a))
+	if string(got) != "img:"+idA {
+		t.Errorf("stored %q, want the original bytes when decoding fails", got)
+	}
+	if st := s.Status(); st.LastError != "" {
+		t.Errorf("status error = %q, want a clean sync", st.LastError)
+	}
+}
+
 func TestSyncDeletesAspectForStaleFile(t *testing.T) {
 	root, lib := setup(t)
 	r := &fakeRemote{}
@@ -271,6 +360,124 @@ func TestSyncRunsOnInterval(t *testing.T) {
 		cancel()
 		synctest.Wait()
 	})
+}
+
+// fakeGate stands in for the kiosk's first heartbeat.
+type fakeGate struct{ ready chan struct{} }
+
+func (g *fakeGate) WaitReady(ctx context.Context) {
+	select {
+	case <-g.ready:
+	case <-ctx.Done():
+	}
+}
+
+func TestFirstSyncWaitsForStartGate(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		root, lib := setup(t)
+		r := &fakeRemote{}
+		gate := &fakeGate{ready: make(chan struct{})}
+		s := library.NewSyncer(testutil.NopLogger(), r, lib, root, time.Hour, &fakeAdvancer{},
+			library.WithStartGate(gate))
+		r.set(asset(idA, 1))
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go s.Run(ctx)
+		synctest.Wait()
+
+		// The gate is shut: nothing may be fetched, so boot-time paint keeps the core.
+		if got := names(t, root); len(got) != 0 {
+			t.Fatalf("files before the gate opened = %v, want none", got)
+		}
+
+		close(gate.ready)
+		synctest.Wait()
+
+		if got := names(t, root); len(got) != 1 || got[0] != idA+"-1.jpg" {
+			t.Errorf("after the gate opened files = %v, want [%s-1.jpg]", got, idA)
+		}
+
+		cancel()
+		synctest.Wait()
+	})
+}
+
+func TestStartGateCancelledBeforeSync(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		root, lib := setup(t)
+		r := &fakeRemote{}
+		gate := &fakeGate{ready: make(chan struct{})}
+		s := library.NewSyncer(testutil.NopLogger(), r, lib, root, time.Hour, &fakeAdvancer{},
+			library.WithStartGate(gate))
+		r.set(asset(idA, 1))
+
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() {
+			s.Run(ctx)
+			close(done)
+		}()
+		synctest.Wait()
+
+		cancel() // shutdown while still waiting: Run must return without fetching
+		synctest.Wait()
+
+		select {
+		case <-done:
+		default:
+			t.Fatal("Run should return once ctx is cancelled while gated")
+		}
+		if got := names(t, root); len(got) != 0 {
+			t.Errorf("files after a cancelled gate = %v, want none", got)
+		}
+	})
+}
+
+// A re-sync renames assets (the version is part of the filename), so the slideshow's
+// plan points at deleted files; it must be told to rebuild, and it must not be treated
+// as a fresh start (the library was never empty from the syncer's point of view).
+func TestSyncRefreshesSlideshowAfterRename(t *testing.T) {
+	root, lib := setup(t)
+	old := idA + "-1.jpg"
+	if err := os.WriteFile(filepath.Join(root.Name(), old), []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	lib.Add(old)
+	r := &fakeRemote{}
+	r.set(asset(idA, 2))
+	adv := &fakeAdvancer{}
+	s := library.NewSyncer(testutil.NopLogger(), r, lib, root, time.Hour, adv)
+
+	runOnce(t, s)
+
+	// Once right after the deletion (the screen may show that file) and once when the
+	// cycle is done (new names are in the library).
+	if adv.refreshes != 2 {
+		t.Errorf("refresh calls = %d, want 2", adv.refreshes)
+	}
+	if adv.n != 0 {
+		t.Errorf("Next calls = %d, want 0 (the library was not empty)", adv.n)
+	}
+}
+
+// A cycle that only re-fetches identical files must not disturb the slideshow.
+func TestSyncWithoutChangesDoesNotRefresh(t *testing.T) {
+	root, lib := setup(t)
+	r := &fakeRemote{}
+	r.set(asset(idA, 1))
+	adv := &fakeAdvancer{}
+	s := library.NewSyncer(testutil.NopLogger(), r, lib, root, time.Hour, adv)
+
+	runOnce(t, s) // empty library → downloads, resumes via Next
+	runOnce(t, s) // nothing to do
+
+	if adv.n != 1 {
+		t.Errorf("Next calls = %d, want 1", adv.n)
+	}
+	if adv.refreshes != 0 {
+		t.Errorf("refresh calls = %d, want 0 (nothing changed)", adv.refreshes)
+	}
 }
 
 func TestSyncTriggerCoalesces(t *testing.T) {

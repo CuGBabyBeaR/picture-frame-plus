@@ -96,6 +96,31 @@ func TestWatchRunReturnsOnContextCancel(t *testing.T) {
 	})
 }
 
+func TestReadyClosesOnFirstBeatOnly(t *testing.T) {
+	w, _ := newWatch(time.Minute)
+
+	select {
+	case <-w.Ready():
+		t.Fatal("Ready must stay open before the first beat")
+	default:
+	}
+
+	w.Beat("v1")
+	select {
+	case <-w.Ready():
+	case <-time.After(time.Second):
+		t.Fatal("Ready should close on the first beat")
+	}
+
+	// A second beat must not panic or reopen anything.
+	w.Beat("v1")
+	select {
+	case <-w.Ready():
+	default:
+		t.Fatal("Ready should stay closed")
+	}
+}
+
 func TestOnBeatObservesUntilHandled(t *testing.T) {
 	w := kioskwatch.New(testutil.NopLogger(), time.Minute, func() {})
 	var seen []string

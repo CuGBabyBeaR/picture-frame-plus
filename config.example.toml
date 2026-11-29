@@ -67,7 +67,16 @@ randomize = false
 [library]
 # "fs" (default): local uploads via the admin page only.
 # "immich": sync from a shared Immich album; admin page becomes read-only.
+# "localdir": scan a folder that is already mounted (SMB/NFS/CIFS); read-only.
+# "webdav": pull from any WebDAV collection (NAS share, Nextcloud, …); read-only.
 backend = "fs"
+# Long edge (pixels) every image pulled from a remote album is reduced to.
+# Matches MAX_EDGE in web/src/lib/imageProcessing.ts (Full HD, 1920) so uploads
+# and synced photos share one cap. Decoding a 12MP original is what stalls a
+# single-core Pi while the slideshow runs. Images that already fit, or that are
+# above the 12MP decode guard, are stored untouched. 0 keeps originals.
+# Uploads are already bounded by the browser, so this only affects synced sources.
+downscale_max_edge = 1920
 
 # Immich backend (only used when backend = "immich").
 # Create a shared link in the Immich UI; password is optional but recommended.
@@ -80,6 +89,28 @@ backend = "fs"
 # share_url      = "https://photos.example.com/share/<key>"
 # share_password = ""           # leave empty if the share has no password
 # sync_interval  = "15m"        # how often to reconcile with the album
+
+# Mounted-folder backend (only used when backend = "localdir").
+# Mount the NAS share with the OS first (see docs: nas-album), then point this at
+# the mount point. The frame only reads from it; nothing is written back.
+#
+# [library.localdir]
+# dir       = "/mnt/nas/Photos"
+# recursive = true              # walk subdirectories
+# max_depth = 4                 # deepest subdirectory level to enter
+
+# WebDAV backend (only used when backend = "webdav").
+# Use this when the NAS offers WebDAV but the frame cannot mount its share.
+# Every photo is downloaded and reduced to downscale_max_edge, so the first sync
+# of a large collection takes a while; later syncs only fetch what changed.
+# BASIC AUTH SENDS THE PASSWORD IN CLEAR TEXT: use an https URL, and prefer a
+# dedicated read-only account over an admin one.
+#
+# [library.webdav]
+# url      = "https://nas.example.com/dav/Photos"   # the collection to read
+# username = "frame"
+# password = ""                 # write-only over the API
+# subdir   = ""                 # optional folder below url, e.g. "2024"
 
 # Sensors, multiple [[sensor]] blocks allowed; each needs a unique id and type.
 

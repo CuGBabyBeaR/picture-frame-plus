@@ -16,8 +16,8 @@ export class PhotosPage {
 	readonly deleteConfirm: Locator;
 	readonly lightbox: Locator;
 	readonly lightboxClose: Locator;
-	readonly immichStatus: Locator;
-	readonly immichSync: Locator;
+	readonly remoteStatus: Locator;
+	readonly remoteSync: Locator;
 	readonly arrangeButton: Locator;
 	readonly arrangeDone: Locator;
 	readonly shuffleHint: Locator;
@@ -38,8 +38,8 @@ export class PhotosPage {
 		this.deleteConfirm = page.getByTestId('photo-delete-confirm');
 		this.lightbox = page.getByTestId('lightbox');
 		this.lightboxClose = page.getByTestId('lightbox-close');
-		this.immichStatus = page.getByTestId('immich-status');
-		this.immichSync = page.getByTestId('immich-sync');
+		this.remoteStatus = page.getByTestId('remote-status');
+		this.remoteSync = page.getByTestId('remote-sync');
 		this.arrangeButton = page.getByTestId('photos-arrange');
 		this.arrangeDone = page.getByTestId('photos-arrange-done');
 		this.shuffleHint = page.getByTestId('photos-shuffle-hint');

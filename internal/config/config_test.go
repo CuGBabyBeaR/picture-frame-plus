@@ -79,6 +79,24 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Library.Immich.SyncInterval.Duration != 15*time.Minute {
 		t.Errorf("immich sync_interval: got %v, want 15m", cfg.Library.Immich.SyncInterval)
 	}
+	if cfg.Library.DownscaleMaxEdge != config.DefaultDownscaleMaxEdge {
+		t.Errorf("library downscale_max_edge: got %d, want %d",
+			cfg.Library.DownscaleMaxEdge, config.DefaultDownscaleMaxEdge)
+	}
+	if !cfg.Library.LocalDir.Recursive || cfg.Library.LocalDir.MaxDepth != 4 {
+		t.Errorf("library.localdir defaults: got recursive=%v depth=%d, want true/4",
+			cfg.Library.LocalDir.Recursive, cfg.Library.LocalDir.MaxDepth)
+	}
+}
+
+// A config written before the localdir backend existed has no max_depth: the
+// zero value must not fail validation on the next boot.
+func TestNormalizeRestoresLocalDirDepth(t *testing.T) {
+	var cfg config.Config
+	cfg.Normalize()
+	if cfg.Library.LocalDir.MaxDepth != 4 {
+		t.Errorf("max_depth: got %d, want the default 4", cfg.Library.LocalDir.MaxDepth)
+	}
 }
 
 func TestLoadUserConfig(t *testing.T) {
@@ -491,6 +509,46 @@ func TestValidateLibrary(t *testing.T) {
 		},
 		{"immich missing share_url", config.LibraryConfig{Backend: "immich"}, "share_url required"},
 		{"unknown backend", config.LibraryConfig{Backend: "icloud"}, "unknown backend"},
+		{"downscale off", config.LibraryConfig{Backend: "fs", DownscaleMaxEdge: 0}, ""},
+		{"downscale 1280", config.LibraryConfig{Backend: "fs", DownscaleMaxEdge: 1280}, ""},
+		{"downscale at lower bound", config.LibraryConfig{Backend: "fs", DownscaleMaxEdge: 320}, ""},
+		{"downscale at upper bound", config.LibraryConfig{Backend: "fs", DownscaleMaxEdge: 8192}, ""},
+		{"downscale too small", config.LibraryConfig{Backend: "fs", DownscaleMaxEdge: 100}, "downscale_max_edge"},
+		{"downscale too large", config.LibraryConfig{Backend: "fs", DownscaleMaxEdge: 9000}, "downscale_max_edge"},
+		{"localdir without dir", config.LibraryConfig{Backend: "localdir"}, "localdir.dir required"},
+		{"localdir blank dir", config.LibraryConfig{
+			Backend:  "localdir",
+			LocalDir: config.LocalDirLibraryConfig{Dir: "  ", MaxDepth: 4},
+		}, "localdir.dir required"},
+		{"localdir depth zero", config.LibraryConfig{
+			Backend:  "localdir",
+			LocalDir: config.LocalDirLibraryConfig{Dir: "/mnt/nas/Photos", MaxDepth: 0},
+		}, "localdir.max_depth"},
+		{"localdir depth too deep", config.LibraryConfig{
+			Backend:  "localdir",
+			LocalDir: config.LocalDirLibraryConfig{Dir: "/mnt/nas/Photos", MaxDepth: 99},
+		}, "localdir.max_depth"},
+		{"localdir ok", config.LibraryConfig{
+			Backend:  "localdir",
+			LocalDir: config.LocalDirLibraryConfig{Dir: "/mnt/nas/Photos", Recursive: true, MaxDepth: 4},
+		}, ""},
+		{"webdav without url", config.LibraryConfig{Backend: "webdav"}, "webdav.url required"},
+		{"webdav blank url", config.LibraryConfig{
+			Backend: "webdav",
+			WebDAV:  config.WebDAVLibraryConfig{URL: "   "},
+		}, "webdav.url required"},
+		{"webdav wrong scheme", config.LibraryConfig{
+			Backend: "webdav",
+			WebDAV:  config.WebDAVLibraryConfig{URL: "ftp://nas/photos"},
+		}, "webdav.url must be http(s)"},
+		{"webdav missing host", config.LibraryConfig{
+			Backend: "webdav",
+			WebDAV:  config.WebDAVLibraryConfig{URL: "https:///photos"},
+		}, "webdav.url missing host"},
+		{"webdav ok", config.LibraryConfig{
+			Backend: "webdav",
+			WebDAV:  config.WebDAVLibraryConfig{URL: "https://nas.example.com/dav/Photos"},
+		}, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

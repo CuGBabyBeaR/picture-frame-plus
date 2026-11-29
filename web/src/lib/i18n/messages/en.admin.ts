@@ -120,7 +120,38 @@ const enAdmin = {
 	// Settings › Photo library.
 	'admin.settings.library.backend': 'Backend',
 	'admin.settings.library.backendHelp':
-		'Choose fs to serve photos you upload, or immich to sync a shared Immich album.',
+		'Local uploads, a synced Immich album, a folder mounted from a NAS share, or a WebDAV server.',
+	'admin.settings.library.backendName.fs': 'Local uploads',
+	'admin.settings.library.backendName.immich': 'Immich album',
+	'admin.settings.library.backendName.localdir': 'Mounted folder (NAS)',
+	'admin.settings.library.backendName.webdav': 'WebDAV server',
+	'admin.images.subtitleLocalDir':
+		'Photos are synced from a folder mounted on the frame; manage them on the NAS.',
+	'admin.images.localDirAlbum': 'Mounted folder (NAS)',
+	'admin.images.localDirManaged':
+		'Photos are copied from the mounted folder. Changes there show up after the next sync.',
+	'admin.dashboard.libraryLocalDir': 'NAS folder',
+	'admin.settings.library.localDir': 'Folder to scan',
+	'admin.settings.library.localDirHelp':
+		'Mount the NAS share on the frame first (see the NAS album guide); the frame only reads from it.',
+	'admin.settings.library.recursive': 'Include subfolders',
+	'admin.settings.library.maxDepth': 'Subfolder depth',
+	'admin.settings.library.maxDepthHelp': 'How many folder levels below the root to scan.',
+	'admin.settings.library.webdavUrl': 'Collection URL',
+	'admin.settings.library.webdavUrlHelp':
+		'The WebDAV folder that holds the photos, e.g. https://nas.example.com/dav/Photos. Use https — basic auth sends the password in clear text.',
+	'admin.settings.library.webdavUsername': 'Username',
+	'admin.settings.library.webdavPassword': 'Password',
+	'admin.settings.library.webdavSubdir': 'Subfolder',
+	'admin.settings.library.webdavSubdirHelp':
+		'Optional folder below the URL, such as 2024. Leave blank to read the URL itself.',
+	'admin.images.subtitleWebdav':
+		'Photos are synced from a WebDAV folder; manage them on that server.',
+	'admin.images.webdavAlbum': 'WebDAV folder',
+	'admin.images.webdavManaged':
+		'Photos are downloaded from the WebDAV server. Changes there show up after the next sync.',
+	'admin.images.emptyRemoteWebdav':
+		'Add photos to the WebDAV folder and they’ll appear here after the next sync.',
 	'admin.settings.library.imagesDir': 'Images directory',
 	'admin.settings.library.imagesDirHelp': 'Folder on the frame the photos are read from.',
 	'admin.settings.library.shareUrl': 'Share URL',
@@ -129,6 +160,9 @@ const enAdmin = {
 	'admin.settings.library.sharePassword': 'Share password',
 	'admin.settings.library.noPassword': 'No password set',
 	'admin.settings.library.syncInterval': 'Sync interval',
+	'admin.settings.library.downscale': 'Long edge limit for synced images',
+	'admin.settings.library.downscaleHelp':
+		'Photos pulled from a remote album are reduced to this long edge in pixels; 0 keeps originals. Uploads are already compressed in the browser and are not affected.',
 
 	// Settings › Weather.
 	'admin.settings.weather.provider': 'Data source',
@@ -314,6 +348,9 @@ const enAdmin = {
 	'admin.images.yourPhotos': 'Your photos',
 	'admin.images.empty': 'No photos yet',
 	'admin.images.emptyRemote': 'Add photos to your Immich album and they’ll appear here.',
+	'admin.images.emptyRemoteLocalDir':
+		'Add photos to the mounted folder and they’ll appear here after the next sync.',
+	'admin.images.onScreen': 'On screen',
 	'admin.images.deleteTitle': 'Delete photo?',
 	'admin.images.deleteTitleShort': 'Delete photo',
 	'admin.images.deleteManyTitle': 'Delete {count} photos?',
@@ -507,6 +544,13 @@ const enAdmin = {
 		'"{value}" is not a six-digit district code; enter a code such as 450100, or a place name',
 	'validation.issueWeather': 'Weather: {msg}',
 	'validation.issueLibraryShareUrl': 'Library: Immich share URL is required.',
+	'validation.issueLibrary': 'Library: {msg}',
+	'validation.nameDownscaleEdge': 'synced image long edge',
+	'validation.nameLocalDir': 'album folder',
+	'validation.nameMaxDepth': 'subfolder depth',
+	'validation.localDirRequired': 'Enter the folder that holds the photos.',
+	'validation.webdavUrlRequired': 'Enter the WebDAV collection URL.',
+	'validation.webdavUrlScheme': 'The WebDAV URL must start with http:// or https://.',
 	'validation.issueMqttBrokerRequired': 'Home Assistant: broker is required.',
 	'validation.issueMqttBrokerInvalid': 'Home Assistant: broker address is invalid.',
 	'validation.issueMqttNodeId': 'Home Assistant: node id is required.',

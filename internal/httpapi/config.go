@@ -117,7 +117,7 @@ func (s *server) registerConfigRoutes(api huma.API) {
 			Decoders:         sensors.DecoderNames(),
 			Kinds:            []string{"temperature", "humidity", "motion"},
 			Units:            []string{"standard", "metric", "imperial"},
-			Backends:         []string{config.BackendFS, config.BackendImmich},
+			Backends:         []string{config.BackendFS, config.BackendImmich, config.BackendLocalDir, config.BackendWebDAV},
 			Languages:        config.Languages(),
 			WeatherProviders: config.WeatherProviders(),
 			SensorTypes:      []string{"ble", "mqtt-subscriber", "mock"},

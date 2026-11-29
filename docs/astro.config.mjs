@@ -60,6 +60,8 @@ export default defineConfig({
 						{ label: 'Overview', slug: 'getting-started/overview' },
 						{ label: 'Hardware', slug: 'getting-started/hardware' },
 						{ label: 'Install', slug: 'getting-started/install' },
+						// Oldest supported boards (Pi 1B rev2, Zero WH); system-level prep only.
+						{ label: 'Pi 1 deployment checklist', slug: 'getting-started/pi1-deploy-checklist' },
 						{ label: 'Configuration basics', slug: 'getting-started/configuration' }
 					]
 				},
@@ -68,6 +70,7 @@ export default defineConfig({
 					items: [
 						{ label: 'Dashboard', slug: 'manual/dashboard' },
 						{ label: 'Photos', slug: 'manual/photos' },
+						{ label: 'NAS albums', slug: 'manual/nas-album' },
 						{ label: 'Slideshow & display', slug: 'manual/slideshow-display' },
 						{ label: 'Weather', slug: 'manual/weather' },
 						{ label: 'Weather sources', slug: 'manual/weather-providers' },
@@ -88,7 +91,9 @@ export default defineConfig({
 					items: [
 						{ label: 'Project status', slug: 'development/status' },
 						{ label: 'The story & the hard parts', slug: 'development/story' },
-						{ label: 'Contributing', slug: 'development/contributing' }
+						{ label: 'Contributing', slug: 'development/contributing' },
+						// How the UI dictionaries work; adding strings and whole languages.
+						{ label: 'Interface language', slug: 'development/i18n' }
 					]
 				}
 			]

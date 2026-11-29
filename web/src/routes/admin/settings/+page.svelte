@@ -52,6 +52,18 @@
 		temp.weather.api_key ??= '';
 		temp.mqtt.password ??= '';
 		temp.library.immich.share_password ??= '';
+		// A backend block is absent when the server predates it, and the webdav
+		// password is omitted on purpose (write-only), so both need a default
+		// before they are bound to inputs.
+		temp.library.localdir ??= { dir: '', recursive: true, max_depth: 4 };
+		temp.library.webdav ??= {
+			url: '',
+			username: '',
+			password: '',
+			password_set: false,
+			subdir: ''
+		};
+		temp.library.webdav.password ??= '';
 		temp.updater.github_token ??= '';
 		return temp;
 	}

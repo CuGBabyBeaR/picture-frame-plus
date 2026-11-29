@@ -24,6 +24,9 @@ export class SettingsPage {
 	readonly dialogCancel: Locator;
 	readonly libraryBackend: Locator;
 	readonly libraryShareUrl: Locator;
+	readonly libraryWebdavUrl: Locator;
+	readonly libraryWebdavUsername: Locator;
+	readonly libraryWebdavSubdir: Locator;
 	readonly mqttBroker: Locator;
 	readonly mqttBrokerHint: Locator;
 	readonly mqttBridgeSwitch: Locator;
@@ -78,6 +81,9 @@ export class SettingsPage {
 		this.dialogSave = page.getByTestId('sensor-dialog-save');
 		this.dialogCancel = page.getByTestId('sensor-dialog-cancel');
 		this.libraryBackend = page.getByTestId('library-backend');
+		this.libraryWebdavUrl = page.getByTestId('library-webdav-url');
+		this.libraryWebdavUsername = page.getByTestId('library-webdav-username');
+		this.libraryWebdavSubdir = page.getByTestId('library-webdav-subdir');
 		this.libraryShareUrl = page.getByTestId('library-share-url');
 		this.mqttBroker = page.getByTestId('mqtt-broker');
 		this.mqttBrokerHint = page.getByTestId('mqtt-broker-hint');
