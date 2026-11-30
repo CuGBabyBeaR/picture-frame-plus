@@ -179,8 +179,9 @@ the NAS being up while it plays:
 **Long edge limit for synced images** (`library.downscale_max_edge`, default 1920 px) shrinks each
 photo before it is stored, using the same Full HD cap as browser uploads so a 12MP original does not
 cost extra decode time on an ARMv6 board. Photos that already fit are stored untouched, `0` keeps originals,
-and anything above 12 megapixels is skipped rather than decoded — a 4000×3000 frame is about 48MB
-of pixels, which a 512MB board should not allocate for one photo.
+and anything above 12 megapixels is skipped rather than decoded. A 4000×3000 frame sits exactly at
+that cap: it decodes to about 18MB of YCbCr and is scaled on those planes, so the ~46MB RGBA copy an
+earlier version needed is gone.
 
 A NAS album therefore needs no separate "optimised for Pi" copy of your library. Leave the
 setting at its default unless you plan to reuse the images directory some other way.
@@ -195,7 +196,7 @@ setting at its default unless you plan to reuse the images directory some other 
 | `mount error(95): Operation not supported`          | An old NAS speaking SMB1: add `vers=1.0`, and enable SMB1 on the NAS if it is off.                                                                                            |
 | `ls` on the mount point hangs                       | The `nofail`/`_netdev` options are missing, so the frame waits for a NAS that is not there. Re-edit `fstab`.                                                                  |
 | Some photos missing                                 | They are PNG, HEIC or RAW, or the NAS returns a non-JPEG content type. Convert to JPEG.                                                                                       |
-| Status card: more than 20000 images                 | Narrow the folder: point it at a subfolder, or lower **Subfolder depth**. A cap beats walking a whole file server.                                                            |
+| The first sync takes a very long time               | Narrow the folder: point it at a subfolder, or lower **Subfolder depth**. Every photo is fetched and re-encoded one at a time.                                                |
 | A renamed photo appears twice                       | The old copy is removed on the next sync; the path is the identity, so a rename is a new photo until then.                                                                    |
 | WebDAV reports 401 or 403                           | Wrong password, or the account cannot run a listing (`PROPFIND`) on that collection.                                                                                          |
 | WebDAV lists nothing although a browser shows files | The URL points above or below the collection, or a reverse proxy rewrites paths. Use the URL whose listing the browser can show, and leave **Subfolder** empty while testing. |
@@ -206,7 +207,7 @@ cut clears itself on the next pass. Nothing else needs restarting.
 
 ## Limits worth knowing
 
-- 20 000 photos per album, and 4 folder levels by default (up to 32). Both are there so a
+- No photo-count cap, and 4 folder levels by default (up to 32). The depth limit is there so a
   misconfigured path cannot walk an entire file server on a single-core frame.
 - 50MB per photo. The cap is shared with uploads.
 - Symbolic links inside a mounted folder are skipped, which keeps a mount point from looping back

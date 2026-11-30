@@ -18,7 +18,7 @@ const CORE: Record<Locale, Record<string, string>> = {
 };
 
 // Keys only the admin UI can use. Registered by #lib/i18n/admin.js, which admin and
-// login routes import for its side effect; the kiosk never does, so ~440 strings stay
+// login routes import for its side effect; the kiosk never does, so ~500 strings stay
 // out of the kiosk chunk. Registration happens during module evaluation, before any
 // admin component renders, so there is no window where a key resolves to itself.
 let adminDictionaries: Record<Locale, Record<string, string>> | null = null;

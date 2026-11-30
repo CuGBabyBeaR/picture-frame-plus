@@ -3,9 +3,10 @@ title: Weather data sources
 description: Choose between Open-Meteo, QWeather, Amap, sojson and OpenWeatherMap, and what each source needs to work.
 ---
 
-The frame can read current conditions from five sources. One of them needs no account at all,
-which is why weather works out of the box; the others trade a free key for a source that covers
-mainland China at district level, or for a service you may already pay for.
+The frame can read current conditions from five sources. Two of them need no account at all:
+Open-Meteo, the default, which is why weather works out of the box, and sojson; the others trade a
+free key for a source that covers mainland China at district level, or for a service you may already
+pay for.
 
 Pick one under **Settings → Weather → Data source**. The form shows only the fields that source
 needs, and values you entered for another source are kept, so switching back and forth never
