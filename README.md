@@ -25,20 +25,17 @@ private, and plugged into Home Assistant.
 
 > ### This is a fork
 >
-> `CuGBabyBeaR/picture-frame-plus` collects the three threads I have been working on around
-> [MateEke/picture-frame](https://github.com/MateEke/picture-frame):
+> `CuGBabyBeaR/picture-frame-plus` is a fork of
+> [MateEke/picture-frame](https://github.com/MateEke/picture-frame) that adds three features on top
+> of it. Upstream main is still at `7ac6aa8`; this fork carries three more commits:
 >
-> 1. **i18n rewrite and Simplified Chinese** — zero-dependency dictionaries split into `core` and
->    `admin` bundles, shipped `en` + `zh-CN`, with plural rules added in this fork. *Already part of
->    the upstream mainline (`254d398`).*
-> 2. **Pluggable weather providers** — selectable sources with per-provider labels and adcode
->    helpers. *Already part of the upstream mainline (`eb1c5b7`).*
-> 3. **Generic NAS albums** — `localdir` (an already-mounted SMB/NFS share) and `webdav` sources,
->    plus synced-image downscaling that keeps a 12 MP decode off the Pi's critical path.
->    *Fork-only, not upstream yet.*
+> 1. **i18n rewrite and Simplified Chinese** — **developed here.** Upstream has no translation layer
+>    at all; every string is hard-coded.
+> 2. **Pluggable weather providers** — **developed here.** Upstream only talks to OpenWeatherMap.
+> 3. **Generic NAS albums and synced-image downscaling** — **developed here.** Upstream can only
+>    read local uploads and Immich share links.
 >
-> Threads 1 and 2 are upstream history, so a plain upstream build already contains them; thread 3 is
-> the delta this fork carries on top of `eb1c5b7`. Details and file-level diffs:
+> None of the three is in upstream main. Details and file-level diffs:
 > [What this fork adds](#what-this-fork-adds).
 >
 > Write-ups per thread: [i18n](docs/src/content/docs/development/i18n.md) ·
@@ -66,17 +63,53 @@ W driving an HD screen, and written in Go and Svelte.
 
 ## What this fork adds
 
-Threads 1 and 2 above are upstream history; this section is the delta this fork carries on top of
-`eb1c5b7`. Anything not listed here works exactly as upstream documents it.
+All three threads were developed in this fork; upstream main (`7ac6aa8`) contains none of them. The
+table is the high-level delta, the sub-sections are the walkthroughs.
 
-| Area | Upstream | This fork |
+| Area | Upstream (`7ac6aa8`) | This fork |
 | --- | --- | --- |
+| UI language | English strings hard-coded in components | `core`/`admin` dictionaries, `en` + `zh-CN`, `t()`/`tp()` |
+| Weather | one OpenWeatherMap adapter | five selectable providers, each with its own location format |
 | Album sources | local uploads, Immich share link | **+ `localdir`** (a folder already mounted from the NAS) and **+ `webdav`** |
 | Synced image size | stored byte-for-byte as downloaded | rewritten to `downscale_max_edge` (default **1920**) |
 | Library admin UI | Immich-only status card | one `RemoteStatus` card, worded per backend (Immich, localdir, WebDAV) |
 | Slideshow vs. sync | syncer only calls `Next()` when the library was empty | `Slideshow.Refresh()` rebuilds the plan whenever a sync renames or adds files |
 | Pi 1 scheduling | default unit priorities | backend `IOSchedulingClass=idle`, browser `Nice=-5` |
 | Windows development | `make build` | `node scripts/build.mjs` (works without GNU make, survives IDE shims) |
+
+### i18n rewrite and Simplified Chinese
+
+Upstream hard-codes English in the components. This fork adds a dependency-free translation kernel
+under `web/src/lib/i18n/`:
+
+- dictionaries are object literals split into `core` (shell, kiosk, shared helpers) and `admin`
+  (`/admin/**` and `/login`), so roughly 440 admin-only strings never reach the kiosk bundle;
+- `en` is the reference language and `zh-CN` ships with it; each translated file ends with
+  `satisfies Record<keyof typeof en…, string>`, so a missing key is a type error rather than a blank
+  label;
+- `t()` for plain strings and `tp()` for plural-aware ones, with per-language plural rules;
+- `node scripts/i18n-scan.mjs` flags keys that templates use but the dictionaries do not define;
+- the language is picked in the admin UI.
+
+Reference: [`development/i18n.md`](docs/src/content/docs/development/i18n.md).
+
+### Pluggable weather providers
+
+Upstream has a single OpenWeatherMap path. This fork turns weather into a provider registry, chosen
+in the admin UI:
+
+| Source | Key | Location given as | Free tier |
+| --- | --- | --- | --- |
+| `openmeteo` (default) | none | `lat` / `lon` | non-commercial |
+| `openweathermap` | key | `lat` / `lon` | 1000 req/day |
+| `qweather` | host + key | `lon,lat` | ≈1000 req/day |
+| `amap` | web service key | `adcode` | ≈5000 req/month |
+| `sojson` | none | `city_code` | none promised |
+
+Providers do not share a payload shape — Amap returns a Chinese condition word rather than an icon
+code — so each adapter normalises its own response before the overlay renders it.
+
+Reference: [`manual/weather-providers.md`](docs/src/content/docs/manual/weather-providers.md).
 
 ### Remote album backends: `localdir` and `webdav`
 
@@ -139,8 +172,8 @@ the library was momentarily empty — without shortening the dwell of the slide 
 ### Pi 1 notes
 
 [`docs/src/content/docs/getting-started/pi1-deploy-checklist.md`](docs/src/content/docs/getting-started/pi1-deploy-checklist.md)
-covers the oldest supported boards (Pi 1 Model B rev2, Zero WH): power, 32-bit Lite image, forcing
-1280×720, and the things that make a 700–900 MHz core survive a photo library.
+covers the oldest supported boards (Pi 1 Model B rev2 at 700 MHz, Zero WH at 1 GHz): power, 32-bit
+Lite image, forcing 1280×720, and the things that make a single ARMv6 core survive a photo library.
 
 The two scheduling changes live in `deploy/systemd/` and are applied as drop-ins (see [Install](#install)).
 
@@ -185,8 +218,8 @@ driving a 720p panel:
 
 The system-level steps for both are in
 [`getting-started/pi1-deploy-checklist.md`](docs/src/content/docs/getting-started/pi1-deploy-checklist.md).
-1080p panels are **not** covered: the extra pixels cost decode and compositing time that a
-700–900 MHz core does not have.
+1080p panels are **not** covered: the extra pixels cost decode and compositing time that a single
+700 MHz–1 GHz ARMv6 core does not have.
 
 ## Documentation
 
@@ -292,7 +325,8 @@ written by **[CodeBuddy](https://www.codebuddy.ai/)** running as an agent over t
 What that means if you plan to rely on it:
 
 - the tests are real and are actually run (`go test ./...`, `go vet ./...`,
-  `npm run test:unit -- --run`), but the design has not been through upstream's community review;
+  `npm run test:unit -- --run`), but none of the three threads has been through a formal review, and
+  none of them is upstream yet;
 - internal structure follows what the review loop accepted, not a hand-curated public API;
 - commit messages describe intent, not a long-term compatibility promise.
 
@@ -318,12 +352,13 @@ indefinitely or to keep it building against every future Raspberry Pi OS release
 - **If the upstream author wants a feature:** I am glad to prepare a PR against
   [MateEke/picture-frame](https://github.com/MateEke/picture-frame) for any part of thread 3 — the
   whole NAS album pipeline, only the downscaling code, or just the Pi 1 systemd drop-ins. The work is
-  a single self-contained commit (`4fdabb8`), so it can also be cherry-picked directly.
+  a single self-contained commit (`8ba49b8`), so it can also be cherry-picked directly.
 - **Bugs:** open an issue here and I will look at it when I can, with no SLA. Anything that also
   reproduces on upstream is better reported upstream.
 - **Want to take over?** Fork this fork; Apache 2.0 already allows it.
 
-Threads 1 and 2 live upstream, so fixes for those belong to the upstream project, not here.
+None of the three is upstream yet. If the upstream author wants any of them, I am happy to prepare
+the PRs — that also puts the fixes where every user gets them.
 
 ## License
 
